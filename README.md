@@ -65,3 +65,5 @@ flutter run \
   entitlement `premium`.
 - iOS: `NSCameraUsageDescription` / `NSPhotoLibraryUsageDescription` are already set in
   `ios/Runner/Info.plist`.
+
+CI note: iOS compile check runs on a macOS runner and may queue for several minutes before starting.
