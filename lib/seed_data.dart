@@ -20,7 +20,7 @@ const List<Map<String, Object>> seedSystems = [
   {'name': 'Sega SG-1000', 'accentColors': ['#2B4BD4', '#FFFFFF'], 'screenscraperId': '109', 'imageAsset': 'assets/system_images/sg-1000.png'},
   {'name': 'Sega Master System', 'accentColors': ['#1A1A1A', '#DC143C'], 'screenscraperId': '2', 'imageAsset': 'assets/system_images/master-system.png'},
   {'name': 'TI-99/4A', 'accentColors': ['#1A1A1A', '#C0C0C0'], 'screenscraperId': '205', 'imageAsset': 'assets/system_images/ti-99-4a.png'},
-  {'name': 'Acorn Computers', 'accentColors': ['#00A651', '#FFFFFF'], 'screenscraperId': '37', 'imageAsset': 'assets/system_images/acorn.png'},
+  {'name': 'BBC Micro (Acorn)', 'accentColors': ['#00A651', '#FFFFFF'], 'screenscraperId': '37', 'imageAsset': 'assets/system_images/bbc-micro.png'},
   {'name': 'Amstrad Computers', 'accentColors': ['#1A1A1A', '#00A651'], 'screenscraperId': '65', 'imageAsset': 'assets/system_images/amstrad.png'},
   {'name': 'Dragon 32', 'accentColors': ['#FFFFFF', '#FF004D', '#FFA300', '#FFEC27', '#00E436', '#29ADFF'], 'screenscraperId': '91', 'imageAsset': 'assets/system_images/dragon-32.png'},
   {'name': 'MSX Computers', 'accentColors': ['#1A1A1A', '#808080'], 'screenscraperId': '113', 'imageAsset': 'assets/system_images/msx.png'},
