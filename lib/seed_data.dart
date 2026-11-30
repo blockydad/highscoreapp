@@ -25,4 +25,5 @@ const List<Map<String, Object>> seedSystems = [
   {'name': 'Dragon 32', 'accentColors': ['#FFFFFF', '#FF004D', '#FFA300', '#FFEC27', '#00E436', '#29ADFF'], 'screenscraperId': '91', 'imageAsset': 'assets/system_images/dragon-32.png'},
   {'name': 'MSX Computers', 'accentColors': ['#1A1A1A', '#808080'], 'screenscraperId': '113', 'imageAsset': 'assets/system_images/msx.png'},
   {'name': 'Commodore Amiga', 'accentColors': ['#E8DCC0', '#808080'], 'screenscraperId': '64', 'imageAsset': 'assets/system_images/amiga.png'},
+  {'name': 'MS-DOS', 'accentColors': ['#D42B2B', '#7B2FBE', '#FFD400'], 'screenscraperId': '135', 'imageAsset': 'assets/system_images/ms-dos.png'},
 ];

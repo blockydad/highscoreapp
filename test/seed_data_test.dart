@@ -6,7 +6,7 @@ import 'package:highscoreapp/seed_data.dart';
 
 void main() {
   test('seed data has 18 unique systems with valid colors and screenscraper ids', () {
-    expect(seedSystems.length, 26);
+    expect(seedSystems.length, 27);
     final names = seedSystems.map((s) => s['name'] as String).toList();
     expect(names.toSet().length, names.length);
     for (final s in seedSystems) {
