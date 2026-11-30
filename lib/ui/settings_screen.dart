@@ -38,6 +38,7 @@ class SettingsScreen extends StatelessWidget {
       allowedExtensions: ['json'],
     );
     if (result == null || result.files.single.path == null) return;
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
