@@ -6,7 +6,7 @@ import 'package:highscoreapp/seed_data.dart';
 
 void main() {
   test('seed data has 18 unique systems with valid colors and screenscraper ids', () {
-    expect(seedSystems.length, 18);
+    expect(seedSystems.length, 26);
     final names = seedSystems.map((s) => s['name'] as String).toList();
     expect(names.toSet().length, names.length);
     for (final s in seedSystems) {
@@ -16,6 +16,7 @@ void main() {
         expect(RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(c), isTrue);
       }
       expect(s['screenscraperId'] as String, isNotEmpty);
+      expect(s['imageAsset'] as String, startsWith('assets/system_images/'));
     }
   });
 

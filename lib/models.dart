@@ -1,0 +1,119 @@
+import 'dart:convert';
+
+class RetroSystem {
+  RetroSystem({
+    required this.id,
+    required this.name,
+    required this.accentColors,
+    required this.screenscraperId,
+    this.imageAsset,
+  });
+
+  final int id;
+  final String name;
+  final List<String> accentColors;
+  final String screenscraperId;
+  final String? imageAsset;
+
+  factory RetroSystem.fromMap(Map<String, Object?> m) => RetroSystem(
+        id: m['id'] as int,
+        name: m['name'] as String,
+        accentColors:
+            (jsonDecode(m['accent_colors'] as String) as List<dynamic>)
+                .map((e) => e as String)
+                .toList(),
+        screenscraperId: m['screenscraper_id'] as String,
+        imageAsset: m['image_asset'] as String?,
+      );
+}
+
+class Game {
+  Game({
+    required this.id,
+    required this.systemId,
+    required this.name,
+    this.boxArtPath,
+    required this.createdAt,
+  });
+
+  final int id;
+  final int systemId;
+  final String name;
+  final String? boxArtPath;
+  final String createdAt;
+
+  factory Game.fromMap(Map<String, Object?> m) => Game(
+        id: m['id'] as int,
+        systemId: m['system_id'] as int,
+        name: m['name'] as String,
+        boxArtPath: m['box_art_path'] as String?,
+        createdAt: m['created_at'] as String,
+      );
+}
+
+class GameMode {
+  GameMode({required this.id, required this.gameId, required this.label});
+
+  final int id;
+  final int gameId;
+  final String label;
+
+  factory GameMode.fromMap(Map<String, Object?> m) => GameMode(
+        id: m['id'] as int,
+        gameId: m['game_id'] as int,
+        label: m['label'] as String,
+      );
+}
+
+class GameDifficulty {
+  GameDifficulty({required this.id, required this.gameId, required this.label});
+
+  final int id;
+  final int gameId;
+  final String label;
+
+  factory GameDifficulty.fromMap(Map<String, Object?> m) => GameDifficulty(
+        id: m['id'] as int,
+        gameId: m['game_id'] as int,
+        label: m['label'] as String,
+      );
+}
+
+class ScoreEntry {
+  ScoreEntry({
+    required this.id,
+    required this.gameId,
+    required this.score,
+    this.modeId,
+    this.difficultyId,
+    required this.achievedOn,
+    this.screenshotPath,
+    required this.createdAt,
+    this.modeLabel,
+    this.difficultyLabel,
+  });
+
+  final int id;
+  final int gameId;
+  final int score;
+  final int? modeId;
+  final int? difficultyId;
+  final String achievedOn;
+  final String? screenshotPath;
+  final String createdAt;
+  final String? modeLabel;
+  final String? difficultyLabel;
+
+  factory ScoreEntry.fromMap(Map<String, Object?> m) => ScoreEntry(
+        id: m['id'] as int,
+        gameId: m['game_id'] as int,
+        score: m['score'] as int,
+        modeId: m['mode_id'] as int?,
+        difficultyId: m['difficulty_id'] as int?,
+        achievedOn: m['achieved_on'] as String,
+        screenshotPath: m['screenshot_path'] as String?,
+        createdAt: m['created_at'] as String,
+        modeLabel: m['mode_label'] as String?,
+        difficultyLabel: m['difficulty_label'] as String?,
+      );
+}
