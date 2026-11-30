@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'repository.dart';
 import 'services/entitlement_service.dart';
@@ -21,6 +22,12 @@ class AppStore extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.system;
 
   bool get isPremium => entitlements.isPremium;
+
+  void attachEntitlements() {
+    entitlements.addListener(() {
+      notifyListeners();
+    });
+  }
 
   void setThemeMode(ThemeMode mode) {
     themeMode = mode;

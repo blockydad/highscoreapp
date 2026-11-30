@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'app.dart';
 import 'db.dart';
@@ -20,6 +20,6 @@ Future<void> main() async {
     screenscraper: ScreenscraperService(),
     entitlements: entitlements,
   );
-  entitlements.addListener(store.notifyListeners);
+  store.attachEntitlements();
   runApp(App(store: store));
 }

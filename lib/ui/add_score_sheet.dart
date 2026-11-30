@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -141,7 +141,7 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
-              value: _creatingMode ? _newValue : _modeId,
+              initialValue: _creatingMode ? _newValue : _modeId,
               decoration: _decoration('Game mode'),
               items: [
                 const DropdownMenuItem<int>(
@@ -170,7 +170,7 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
             ],
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
-              value: _creatingDifficulty ? _newValue : _difficultyId,
+              initialValue: _creatingDifficulty ? _newValue : _difficultyId,
               decoration: _decoration('Difficulty level'),
               items: [
                 const DropdownMenuItem<int>(

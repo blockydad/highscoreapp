@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 List<Color> accentColors(List<String> hexes) => hexes
     .map((h) => Color(int.parse(h.replaceFirst('#', ''), radix: 16) | 0xFF000000))
@@ -33,15 +33,24 @@ Widget systemImage(
   double size = 40,
   List<String>? accent,
 }) {
+  final BoxDecoration fallbackDecoration = accent == null
+      ? BoxDecoration(
+          color: Colors.grey.shade800,
+          borderRadius: BorderRadius.circular(8),
+        )
+      : BoxDecoration(
+          gradient: accentColors(accent).length > 1
+              ? LinearGradient(colors: accentColors(accent))
+              : null,
+          color: accentColors(accent).length == 1
+              ? accentColors(accent).first
+              : null,
+          borderRadius: BorderRadius.circular(8),
+        );
   final Widget fallback = Container(
     width: size,
     height: size,
-    decoration: accent != null
-        ? accentDecoration(accent).copyWith(borderRadius: BorderRadius.circular(8))
-        : BoxDecoration(
-            color: Colors.grey.shade800,
-            borderRadius: BorderRadius.circular(8),
-          ),
+    decoration: fallbackDecoration,
     child: Icon(Icons.devices, color: Colors.white54, size: size * 0.5),
   );
   if (asset == null) {

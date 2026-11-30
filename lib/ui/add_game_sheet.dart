@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models.dart';
@@ -135,7 +135,7 @@ class _AddGameSheetState extends State<AddGameSheet> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<RetroSystem>(
-              value: _system,
+              initialValue: _system,
               decoration: const InputDecoration(
                 labelText: 'System',
                 border: OutlineInputBorder(),
