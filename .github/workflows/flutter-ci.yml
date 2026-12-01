@@ -31,12 +31,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: highscore-debug.apk
           path: dist
       - name: Upload APK to dev-latest release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          APK=$(find dist -name '*.apk' | head -1)
+          cp "$APK" dist/highscore-debug.apk
           if gh release view dev-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload dev-latest dist/highscore-debug.apk --clobber --repo "$GITHUB_REPOSITORY"
           else
