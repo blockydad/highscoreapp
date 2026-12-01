@@ -37,9 +37,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           APK=$(find dist -type f -name '*.apk' | head -1)
-          cp "$APK" dist/highscore-debug.apk
+          mkdir -p out
+          cp "$APK" out/highscore-debug.apk
           if gh release view dev-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload dev-latest dist/highscore-debug.apk --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload dev-latest out/highscore-debug.apk --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create dev-latest dist/highscore-debug.apk --title "Dev builds" --notes "Automated debug APK from PR CI" --prerelease --repo "$GITHUB_REPOSITORY"
+            gh release create dev-latest out/highscore-debug.apk --title "Dev builds" --notes "Automated debug APK from PR CI" --prerelease --repo "$GITHUB_REPOSITORY"
           fi
