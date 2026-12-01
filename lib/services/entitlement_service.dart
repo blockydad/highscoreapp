@@ -9,7 +9,10 @@ class EntitlementService extends ChangeNotifier {
   bool _isPremium = false;
   bool _initialized = false;
 
-  bool get isPremium => _isPremium;
+  bool get isPremium =>
+      _isPremium ||
+      (kDebugMode &&
+          const bool.fromEnvironment('PREMIUM_DEBUG_UNLOCK', defaultValue: true));
   bool get isInitialized => _initialized;
   String? lastError;
 

@@ -14,7 +14,7 @@ const List<Map<String, Object>> seedSystems = [
   {'name': 'TRS-80', 'accentColors': ['#D42B2B', '#00A651', '#2B4BD4'], 'screenscraperId': '144', 'imageAsset': 'assets/system_images/trs-80.png'},
   {'name': 'Commodore VIC-20', 'accentColors': ['#C9A227'], 'screenscraperId': '73', 'imageAsset': 'assets/system_images/vic-20.png'},
   {'name': 'Commodore 64', 'accentColors': ['#1F2A6B'], 'screenscraperId': '66', 'imageAsset': 'assets/system_images/c64.png'},
-  {'name': 'Apple II Computers', 'accentColors': ['#4CD964'], 'screenscraperId': '86', 'imageAsset': 'assets/system_images/apple-ii.png'},
+  {'name': 'Apple II', 'accentColors': ['#4CD964'], 'screenscraperId': '86', 'imageAsset': 'assets/system_images/apple-ii.png'},
   {'name': 'ZX Spectrum', 'accentColors': ['#D42B2B', '#FFD400', '#40E0D0'], 'screenscraperId': '76', 'imageAsset': 'assets/system_images/zx-spectrum.png'},
   {'name': 'IBM PC', 'accentColors': ['#F5F5F5'], 'screenscraperId': '135', 'imageAsset': 'assets/system_images/ibm-pc.png'},
   {'name': 'Sega SG-1000', 'accentColors': ['#2B4BD4', '#FFFFFF'], 'screenscraperId': '109', 'imageAsset': 'assets/system_images/sg-1000.png'},
