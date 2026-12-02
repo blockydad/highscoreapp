@@ -1,12 +1,10 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../services/backup_service.dart';
 import '../store.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -16,12 +14,10 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _exportBackup(BuildContext context) async {
     try {
-      final data = await store.repo.exportBackup();
       final dir = await getTemporaryDirectory();
-      final file = File(
-        p.join(dir.path, 'highscore-backup-${DateTime.now().millisecondsSinceEpoch}.json'),
+      final file = await BackupService(store.repo).exportTo(
+        p.join(dir.path, 'highscore-backup-${DateTime.now().millisecondsSinceEpoch}.zip'),
       );
-      await file.writeAsString(jsonEncode(data));
       await Share.shareXFiles([XFile(file.path)], text: 'Highscore backup');
     } catch (e) {
       if (context.mounted) {
@@ -35,7 +31,7 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _importBackup(BuildContext context) async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['json'],
+      allowedExtensions: ['zip', 'json'],
     );
     if (result == null || result.files.single.path == null) return;
     if (!context.mounted) return;
@@ -60,13 +56,18 @@ class SettingsScreen extends StatelessWidget {
     );
     if (confirmed != true) return;
     try {
-      final file = File(result.files.single.path!);
-      final data = jsonDecode(await file.readAsString()) as Map<String, Object?>;
-      await store.repo.importBackup(data);
+      final images = await BackupService(store.repo)
+          .importFrom(result.files.single.path!);
       await store.reload();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Backup imported.')),
+          SnackBar(
+            content: Text(
+              images == 0
+                  ? 'Backup imported.'
+                  : 'Backup imported with $images images.',
+            ),
+          ),
         );
       }
     } catch (e) {
@@ -163,13 +164,13 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.upload_file),
               title: const Text('Export backup'),
-              subtitle: const Text('Save all data as a JSON file.'),
+              subtitle: const Text('Save all games, scores and images as a .zip file.'),
               onTap: () => _exportBackup(context),
             ),
             ListTile(
               leading: const Icon(Icons.download),
               title: const Text('Import backup'),
-              subtitle: const Text('Replace all data from a JSON file.'),
+              subtitle: const Text('Replace all games and scores from a backup file.'),
               onTap: () => _importBackup(context),
             ),
             const Divider(),

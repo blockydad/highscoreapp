@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
+import '../services/media_paths.dart';
 import '../store.dart';
 
 class AddScoreSheet extends StatefulWidget {
@@ -213,11 +212,11 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
             const SizedBox(height: 12),
             Row(
               children: [
-                if (_screenshotPath != null) ...[
+                if (MediaPaths.existingFile(_screenshotPath) case final shot?) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.file(
-                      File(_screenshotPath!),
+                      shot,
                       width: 56,
                       height: 56,
                       fit: BoxFit.cover,

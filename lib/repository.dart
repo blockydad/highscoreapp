@@ -1,6 +1,11 @@
 import 'package:sqflite/sqflite.dart';
 
+import 'db.dart';
 import 'models.dart';
+import 'seed_data.dart';
+import 'services/media_paths.dart';
+
+const int backupVersion = 2;
 
 class AppRepository {
   AppRepository(this._db);
@@ -142,6 +147,29 @@ class AppRepository {
     return _db.delete('high_scores', where: 'id = ?', whereArgs: [id]);
   }
 
+  /// Relative paths of every image the data references.
+  Future<Set<String>> mediaPaths() async {
+    final paths = <String>{};
+    final games = await _db.query(
+      'games',
+      columns: ['box_art_path'],
+      where: 'box_art_path IS NOT NULL',
+    );
+    final scores = await _db.query(
+      'high_scores',
+      columns: ['screenshot_path'],
+      where: 'screenshot_path IS NOT NULL',
+    );
+    for (final v in [
+      ...games.map((r) => r['box_art_path']),
+      ...scores.map((r) => r['screenshot_path']),
+    ]) {
+      final rel = MediaPaths.toRelative(v as String?);
+      if (rel != null) paths.add(rel);
+    }
+    return paths;
+  }
+
   Future<Map<String, Object?>> exportBackup() async {
     final systems = await _db.query('systems');
     final games = await _db.query('games');
@@ -149,7 +177,7 @@ class AppRepository {
     final difficulties = await _db.query('game_difficulties');
     final scores = await _db.query('high_scores');
     return {
-      'version': 1,
+      'version': backupVersion,
       'exported_at': DateTime.now().toIso8601String(),
       'systems': systems,
       'games': games,
@@ -159,35 +187,87 @@ class AppRepository {
     };
   }
 
+  /// Replaces all games and scores with the backup's. Systems are never
+  /// deleted: backup systems are matched to this install's systems (by key,
+  /// then by current or former name), so a backup made before a system was
+  /// added or renamed still restores cleanly. Unknown systems are added.
   Future<void> importBackup(Map<String, Object?> data) async {
+    List<Map<String, Object?>> rows(String table) {
+      final v = data[table];
+      if (v is! List) return const [];
+      return v.map((r) => Map<String, Object?>.from(r as Map)).toList();
+    }
+
     await _db.transaction((txn) async {
+      await syncSeedSystems(txn);
       for (final table in [
         'high_scores',
         'game_difficulties',
         'game_modes',
         'games',
-        'systems',
       ]) {
         await txn.delete(table);
       }
-      final tables = [
-        'systems',
-        'games',
-        'game_modes',
-        'game_difficulties',
-        'high_scores',
-      ];
-      for (final table in tables) {
-        final rows = data[table];
-        if (rows is List) {
-          for (final row in rows) {
-            await txn.insert(
-              table,
-              Map<String, Object?>.from(row as Map),
-              conflictAlgorithm: ConflictAlgorithm.replace,
-            );
+
+      final local = await txn.query('systems');
+      int? findLocal(Map<String, Object?> sys) {
+        final key = sys['seed_key'] as String?;
+        final name = sys['name'] as String?;
+        String? seedKey = key;
+        if (seedKey == null && name != null) {
+          for (final seed in seedSystems) {
+            final names = {
+              seed['name'],
+              ...((seed['aliases'] as List?) ?? const []),
+            };
+            if (names.contains(name)) {
+              seedKey = seed['key'] as String;
+              break;
+            }
           }
         }
+        for (final row in local) {
+          if (seedKey != null && row['seed_key'] == seedKey) {
+            return row['id'] as int;
+          }
+        }
+        for (final row in local) {
+          if (row['name'] == name) return row['id'] as int;
+        }
+        return null;
+      }
+
+      final systemIdMap = <Object?, int>{};
+      for (final sys in rows('systems')) {
+        var localId = findLocal(sys);
+        if (localId == null) {
+          final insert = Map<String, Object?>.from(sys)..remove('id');
+          insert.putIfAbsent('accent_colors', () => '["#808080"]');
+          insert.putIfAbsent('screenscraper_id', () => '');
+          localId = await txn.insert('systems', insert);
+        }
+        systemIdMap[sys['id']] = localId;
+      }
+
+      for (final game in rows('games')) {
+        final mapped = systemIdMap[game['system_id']];
+        if (mapped == null) continue;
+        game['system_id'] = mapped;
+        game['box_art_path'] = MediaPaths.toRelative(
+          game['box_art_path'] as String?,
+        );
+        await txn.insert('games', game);
+      }
+      for (final table in ['game_modes', 'game_difficulties']) {
+        for (final row in rows(table)) {
+          await txn.insert(table, row);
+        }
+      }
+      for (final score in rows('high_scores')) {
+        score['screenshot_path'] = MediaPaths.toRelative(
+          score['screenshot_path'] as String?,
+        );
+        await txn.insert('high_scores', score);
       }
     });
   }

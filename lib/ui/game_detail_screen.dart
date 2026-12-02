@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
+import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_score_sheet.dart';
 import 'widgets.dart';
@@ -134,6 +133,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                           'Difficulty: ${s.difficultyLabel}',
                         'Achieved ${s.achievedOn}',
                       ].join(' · ');
+                      final shot = MediaPaths.existingFile(s.screenshotPath);
                       return Dismissible(
                         key: ValueKey(s.id),
                         direction: DismissDirection.endToStart,
@@ -148,12 +148,11 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                           await _load();
                         },
                         child: ListTile(
-                          leading: s.screenshotPath != null &&
-                                  File(s.screenshotPath!).existsSync()
+                          leading: shot != null
                               ? ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
                                   child: Image.file(
-                                    File(s.screenshotPath!),
+                                    shot,
                                     width: 48,
                                     height: 48,
                                     fit: BoxFit.cover,

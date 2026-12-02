@@ -3,7 +3,7 @@
 A local-first Flutter app (iOS + Android) for tracking retro gaming high scores across
 44+ year-old systems (Atari 2600, Intellivision, ColecoVision, Odyssey², Astrocade,
 Vectrex, Channel F, Arcadia 2001, Atari 5200/7800/8-bit, NES, TRS-80, VIC-20, C64,
-Apple II, ZX Spectrum, IBM PC).
+Apple II, ZX Spectrum, IBM PC, Arcade and more).
 
 ## Features (MVP)
 
@@ -17,15 +17,22 @@ Apple II, ZX Spectrum, IBM PC).
   in app-private storage so the app works offline afterwards.
 - Screenshots are stored in the app's private storage only — they never touch the
   device camera roll.
-- JSON export/import backup from the Settings screen.
+- Backup/restore from the Settings screen: a .zip with all data plus box art and
+  screenshots (older plain-JSON backups still import).
 - Premium subscription ($1.99/yr, via RevenueCat) gates screenshot attachments and
   ScreenScraper box-art fetch. Core score tracking always stays free and all data is
   preserved if the subscription lapses.
 
 ## Architecture
 
-- `lib/db.dart` — sqflite schema + seed data (18 systems with ScreenScraper platform IDs).
-- `lib/repository.dart` — all CRUD + JSON backup export/import.
+- `lib/db.dart` — sqflite schema, upgrades, and `syncSeedSystems`, which runs on every
+  launch so new or renamed systems in `lib/seed_data.dart` reach existing installs.
+  Each seed system has a stable `key`; never change a key once shipped.
+- `lib/repository.dart` — all CRUD + backup data export/import (systems are matched,
+  never wiped, on import).
+- `lib/services/media_paths.dart` — image paths are stored *relative* to the app's
+  documents directory (iOS moves that directory on updates).
+- `lib/services/backup_service.dart` — .zip backup with images.
 - `lib/services/screenscraper_service.dart` — ScreenScraper API2 client (search + game
   info + media download into app storage).
 - `lib/services/entitlement_service.dart` — RevenueCat wrapper (`premium` entitlement).
