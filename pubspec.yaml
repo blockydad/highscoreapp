@@ -19,7 +19,6 @@ dependencies:
   purchases_flutter: ^8.4.0
   intl: ^0.20.0
   file_picker: ^10.1.0
-  share_plus: ^10.1.4
   archive: ^4.7.1
 
 dev_dependencies:

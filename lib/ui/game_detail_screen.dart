@@ -58,6 +58,42 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     ).then((_) => _load());
   }
 
+  Future<bool> _confirmDelete(ScoreEntry s) async {
+    final score = NumberFormat('#,##0').format(s.score);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete this score?'),
+        content: Text('$score (achieved ${s.achievedOn}) will be removed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _deleteScore(ScoreEntry s) async {
+    await widget.store.repo.deleteScore(s.id);
+    await _load();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Score deleted.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final game = _game;
@@ -143,10 +179,8 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: const Icon(Icons.delete, color: Colors.white),
                         ),
-                        onDismissed: (_) async {
-                          await widget.store.repo.deleteScore(s.id);
-                          await _load();
-                        },
+                        confirmDismiss: (_) => _confirmDelete(s),
+                        onDismissed: (_) => _deleteScore(s),
                         child: ListTile(
                           leading: shot != null
                               ? ClipRRect(
@@ -164,6 +198,15 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           subtitle: Text(subtitle),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            tooltip: 'Delete score',
+                            onPressed: () async {
+                              if (await _confirmDelete(s)) {
+                                await _deleteScore(s);
+                              }
+                            },
+                          ),
                         ),
                       );
                     },

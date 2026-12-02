@@ -1,8 +1,6 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../services/backup_service.dart';
 import '../store.dart';
@@ -14,11 +12,22 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _exportBackup(BuildContext context) async {
     try {
-      final dir = await getTemporaryDirectory();
-      final file = await BackupService(store.repo).exportTo(
-        p.join(dir.path, 'highscore-backup-${DateTime.now().millisecondsSinceEpoch}.zip'),
+      final bytes = await BackupService(store.repo).buildZip();
+      final stamp = DateFormat('yyyy-MM-dd-HHmm').format(DateTime.now());
+      // Opens the system "save" screen (Downloads by default on Android) with
+      // the file name filled in; the backup is written wherever it's saved.
+      final saved = await FilePicker.platform.saveFile(
+        dialogTitle: 'Save backup',
+        fileName: 'highscore-backup-$stamp.zip',
+        type: FileType.custom,
+        allowedExtensions: ['zip'],
+        bytes: bytes,
       );
-      await Share.shareXFiles([XFile(file.path)], text: 'Highscore backup');
+      if (saved != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Backup saved.')),
+        );
+      }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -164,7 +173,7 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.upload_file),
               title: const Text('Export backup'),
-              subtitle: const Text('Save all games, scores and images as a .zip file.'),
+              subtitle: const Text('Save all games, scores and images as a .zip file on this device.'),
               onTap: () => _exportBackup(context),
             ),
             ListTile(

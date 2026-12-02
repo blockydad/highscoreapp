@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:path/path.dart' as p;
@@ -18,6 +19,13 @@ class BackupService {
   static const String dataEntry = 'backup.json';
 
   Future<File> exportTo(String zipPath) async {
+    final out = File(zipPath);
+    await out.writeAsBytes(await buildZip());
+    return out;
+  }
+
+  /// The backup .zip (data plus images) as bytes.
+  Future<Uint8List> buildZip() async {
     final data = await repo.exportBackup();
     final archive = Archive()
       ..addFile(
@@ -28,9 +36,7 @@ class BackupService {
       if (file == null) continue;
       archive.addFile(ArchiveFile.bytes(rel, await file.readAsBytes()));
     }
-    final out = File(zipPath);
-    await out.writeAsBytes(ZipEncoder().encodeBytes(archive));
-    return out;
+    return ZipEncoder().encodeBytes(archive);
   }
 
   /// Imports a .zip backup, or a legacy .json one. Returns the number of
