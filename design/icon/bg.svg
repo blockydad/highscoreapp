@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <!-- Wood frame -->
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a5a2b"/>
+      <stop offset="0.45" stop-color="#6b4222"/>
+      <stop offset="1" stop-color="#4a2c15"/>
+    </linearGradient>
+    <pattern id="grain" width="1024" height="60" patternUnits="userSpaceOnUse">
+      <path d="M0 12 C200 4 400 22 620 10 S900 18 1024 8" fill="none" stroke="#3b2210" stroke-opacity="0.35" stroke-width="4"/>
+      <path d="M0 34 C180 42 420 26 640 38 S880 30 1024 40" fill="none" stroke="#a87442" stroke-opacity="0.25" stroke-width="3"/>
+      <path d="M0 52 C240 48 460 58 700 50 S920 56 1024 52" fill="none" stroke="#3b2210" stroke-opacity="0.25" stroke-width="2"/>
+    </pattern>
+    <linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2a2a"/>
+      <stop offset="1" stop-color="#0d0d0d"/>
+    </linearGradient>
+    <!-- CRT glass -->
+    <radialGradient id="glass" cx="0.5" cy="0.48" r="0.62">
+      <stop offset="0" stop-color="#0c1a24"/>
+      <stop offset="0.7" stop-color="#060d13"/>
+      <stop offset="1" stop-color="#010304"/>
+    </radialGradient>
+    <radialGradient id="glare" cx="0.3" cy="0.22" r="0.45">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="scan" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="3" fill="#000" fill-opacity="0.35"/>
+    </pattern>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b1"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b2"/>
+      <feMerge><feMergeNode in="b1"/><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="screen">
+      <rect x="168" y="168" width="688" height="688" rx="96"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#wood)"/>
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#grain)"/>
+</svg>
