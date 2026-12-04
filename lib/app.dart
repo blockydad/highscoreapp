@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'store.dart';
 import 'theme.dart';
 import 'ui/library_screen.dart';
+import 'ui/splash_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key, required this.store});
@@ -14,12 +15,12 @@ class App extends StatelessWidget {
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) => MaterialApp(
-        title: 'Highscore',
+        title: 'Game Journal',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: store.themeMode,
-        home: LibraryScreen(store: store),
+        home: SplashScreen(next: (_) => LibraryScreen(store: store)),
       ),
     );
   }
