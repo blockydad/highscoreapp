@@ -21,7 +21,25 @@ jobs:
         with:
           name: highscore-debug.apk
           path: build/app/outputs/flutter-apk/app-debug.apk
-      - run: flutter build apk --release --split-per-abi
+      - name: Restore release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing; release APK would not install as an update."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/highscore-release.jks"
+          echo "HIGHSCORE_KEYSTORE_PATH=$RUNNER_TEMP/highscore-release.jks" >> "$GITHUB_ENV"
+      # The build number rises with every CI run so each APK is a newer version.
+      - run: flutter build apk --release --split-per-abi --build-number=${{ github.run_number }}
+        env:
+          HIGHSCORE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - name: Check the APK is signed with the permanent key
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk | tee certs.txt
+          grep -qi "4d1421dcb8cc8c98c87786354491cb01cdfc5c5e88fdb24fc3433526c248eec1" certs.txt
       - uses: actions/upload-artifact@v4
         with:
           name: highscore-arm64.apk

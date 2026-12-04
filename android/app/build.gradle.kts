@@ -29,11 +29,32 @@ android {
         versionName = flutter.versionName
     }
 
+    // Release builds are signed with the project's permanent key when CI
+    // provides it (env vars below), so each new APK installs as an update and
+    // keeps the user's data. Without them (local builds) we fall back to the
+    // debug key so `flutter run --release` still works.
+    val releaseKeystore = System.getenv("HIGHSCORE_KEYSTORE_PATH")
+    val releasePassword = System.getenv("HIGHSCORE_KEYSTORE_PASSWORD")
+    val hasReleaseKey = !releaseKeystore.isNullOrEmpty() && !releasePassword.isNullOrEmpty()
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(releaseKeystore!!)
+                storePassword = releasePassword
+                keyAlias = System.getenv("HIGHSCORE_KEY_ALIAS") ?: "highscore"
+                keyPassword = releasePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
