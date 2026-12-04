@@ -39,6 +39,12 @@ class _LogoPainter extends CustomPainter {
   /// How much the two lines overlap vertically (tight, like box-art titles).
   static const double _lineOverlap = 0.16;
 
+  /// GAME sits this far (in ems) in from JOURNAL's right edge.
+  static const double _gameInset = 0.22;
+
+  /// Righteous cap height as a fraction of the font size (1434 / 2048 units).
+  static const double _capHeight = 0.70;
+
   static TextPainter _text(String s, Color color) => TextPainter(
         text: TextSpan(
           text: s,
@@ -61,25 +67,35 @@ class _LogoPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    const em = GameJournalLogo._fontSize;
     final width = measure().width;
-    final gameLeft = width - _game.width;
+    final gameLeft = width - _game.width - em * _gameInset;
     _game.paint(canvas, Offset(gameLeft, 0));
     _journal.paint(canvas, Offset(0, _journalTop));
 
-    // Line art fills the gap left of GAME, above JOU.
-    final gap = gameLeft - GameJournalLogo._fontSize * 0.12;
+    // Line art fills the gap left of GAME, above JOU, within GAME's letter
+    // height: the saucer's top is level with the top of the letters.
+    final baseline =
+        _game.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    final capTop = baseline - em * _capHeight;
+    final gap = gameLeft - em * 0.14;
     if (gap <= 0) return;
-    final art = Rect.fromLTWH(0, _game.height * 0.04, gap, _game.height * 0.86);
+    final art = Rect.fromLTRB(em * 0.02, capTop, gap, baseline);
     _paintArt(canvas, art);
   }
 
   /// Ship lower-left firing three shots at the saucer upper-right. Designed
   /// in a 300x200 box and scaled into [r].
   void _paintArt(Canvas canvas, Rect r) {
-    final s = math.min(r.width / 300, r.height / 200);
+    // Tight bounds of the drawing (incl. stroke) in the 300x200 design box.
+    const content = Rect.fromLTRB(26, 16, 285, 196);
+    final s = math.min(r.width / content.width, r.height / content.height);
     canvas.save();
-    canvas.translate(r.left + (r.width - 300 * s) / 2, r.top + (r.height - 200 * s) / 2);
+    // Top-left aligned: the top of the saucer is level with the top of
+    // GAME's letters.
+    canvas.translate(r.left, r.top);
     canvas.scale(s);
+    canvas.translate(-content.left, -content.top);
 
     final saucer = Path()
       ..addPolygon(const [Offset(-34, -26), Offset(-22, -50), Offset(22, -50), Offset(34, -26)], true)
