@@ -37,6 +37,14 @@ void main() {
     expect(find.bySemanticsLabel('Game Journal'), findsOneWidget);
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
     expect(scaffold.backgroundColor, Colors.black);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image == const AssetImage('assets/images/burl.jpg'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('HOME'), findsNothing);
 
     final out = Platform.environment['SPLASH_PNG'];
