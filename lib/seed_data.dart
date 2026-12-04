@@ -23,7 +23,7 @@ const List<Map<String, Object>> seedSystems = [
   {'key': 'zx-spectrum', 'name': 'ZX Spectrum', 'accentColors': ['#D42B2B', '#FFD400', '#40E0D0'], 'screenscraperId': '76', 'imageAsset': 'assets/system_images/zx-spectrum.png'},
   {'key': 'dos', 'name': 'DOS', 'accentColors': ['#C0C0C0'], 'screenscraperId': '135', 'imageAsset': 'assets/system_images/dos.png', 'aliases': ['IBM PC', 'MS-DOS'], 'mergedKeys': ['ibm-pc', 'ms-dos']},
   {'key': 'sg-1000', 'name': 'Sega SG-1000', 'accentColors': ['#2B4BD4', '#FFFFFF'], 'screenscraperId': '109', 'imageAsset': 'assets/system_images/sg-1000.png'},
-  {'key': 'master-system', 'name': 'Sega Master System', 'accentColors': ['#1A1A1A', '#DC143C'], 'screenscraperId': '2', 'imageAsset': 'assets/system_images/master-system.png'},
+  {'key': 'master-system', 'name': 'Sega Master System', 'accentColors': ['#13579E', '#DC143C'], 'screenscraperId': '2', 'imageAsset': 'assets/system_images/master-system.png'},
   {'key': 'ti-99-4a', 'name': 'TI-99/4A', 'accentColors': ['#1A1A1A', '#C0C0C0'], 'screenscraperId': '205', 'imageAsset': 'assets/system_images/ti-99-4a.png'},
   {'key': 'bbc-micro', 'name': 'BBC Micro (Acorn)', 'accentColors': ['#00A651', '#FFFFFF'], 'screenscraperId': '37', 'imageAsset': 'assets/system_images/bbc-micro.png', 'aliases': ['Acorn Computers']},
   {'key': 'amstrad', 'name': 'Amstrad Computers', 'accentColors': ['#9C2249', '#00A651'], 'screenscraperId': '65', 'imageAsset': 'assets/system_images/amstrad.png'},
