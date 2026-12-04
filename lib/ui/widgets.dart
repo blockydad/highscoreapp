@@ -6,32 +6,32 @@ List<Color> accentColors(List<String> hexes) => hexes
     .map((h) => Color(int.parse(h.replaceFirst('#', ''), radix: 16) | 0xFF000000))
     .toList();
 
-Decoration accentDecoration(List<String> hexes) {
-  final colors = accentColors(hexes);
-  if (colors.length == 1) {
+/// Fills a box with a system's accent colors: one solid color, or equal
+/// solid blocks side by side (hard-stop gradient) for multi-color systems.
+BoxDecoration accentFill(List<Color> colors, {BorderRadius? borderRadius}) {
+  if (colors.length <= 1) {
     return BoxDecoration(
-      color: colors.first,
-      borderRadius: BorderRadius.circular(12),
+      color: colors.isEmpty ? Colors.grey.shade800 : colors.first,
+      borderRadius: borderRadius,
     );
   }
+  final n = colors.length;
   return BoxDecoration(
-    gradient: LinearGradient(colors: colors),
-    borderRadius: BorderRadius.circular(12),
+    gradient: LinearGradient(
+      colors: [for (final c in colors) ...[c, c]],
+      stops: [for (var i = 0; i < n; i++) ...[i / n, (i + 1) / n]],
+    ),
+    borderRadius: borderRadius,
   );
 }
 
-Widget accentBar(List<String> hexes, {double height = 4}) {
-  final colors = accentColors(hexes);
-  // A gradient needs at least two colors; single-color systems get a solid bar.
-  return Container(
-    height: height,
-    decoration: BoxDecoration(
-      color: colors.length == 1 ? colors.first : null,
-      gradient: colors.length > 1 ? LinearGradient(colors: colors) : null,
-      borderRadius: BorderRadius.circular(2),
-    ),
-  );
-}
+Decoration accentDecoration(List<String> hexes) =>
+    accentFill(accentColors(hexes), borderRadius: BorderRadius.circular(12));
+
+Widget accentBar(List<String> hexes, {double height = 4}) => Container(
+      height: height,
+      decoration: accentFill(accentColors(hexes)),
+    );
 
 Widget systemImage(
   String? asset, {
@@ -43,13 +43,8 @@ Widget systemImage(
           color: Colors.grey.shade800,
           borderRadius: BorderRadius.circular(8),
         )
-      : BoxDecoration(
-          gradient: accentColors(accent).length > 1
-              ? LinearGradient(colors: accentColors(accent))
-              : null,
-          color: accentColors(accent).length == 1
-              ? accentColors(accent).first
-              : null,
+      : accentFill(
+          accentColors(accent),
           borderRadius: BorderRadius.circular(8),
         );
   final Widget fallback = Container(
