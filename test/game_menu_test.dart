@@ -50,6 +50,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: LibraryScreen(store: store)));
     await settle(tester);
     expect(find.text('Impossibel Mission'), findsOneWidget);
+    // The title bar shows the logo rather than plain text.
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.bySemanticsLabel('Game Journal'),
+      ),
+      findsOneWidget,
+    );
   }
 
   Future<void> openMenu(WidgetTester tester) async {

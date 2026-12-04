@@ -6,6 +6,7 @@ import '../store.dart';
 import 'add_game_sheet.dart';
 import 'add_score_sheet.dart';
 import 'game_detail_screen.dart';
+import 'logo.dart';
 import 'settings_screen.dart';
 import 'widgets.dart';
 
@@ -159,7 +160,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Game Journal'),
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        toolbarHeight: 64,
+        title: const SizedBox(height: 44, child: GameJournalLogo()),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),

@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'logo.dart';
 
-/// Brief black splash with the Game Journal logo, then a fade to [next].
+/// Brief splash: the Game Journal logo on burl woodgrain (fading in from the
+/// black native launch screen), then a fade to [next].
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
@@ -40,6 +41,14 @@ class _SplashScreenState extends State<SplashScreen>
     });
   }
 
+  static const woodAsset = AssetImage('assets/images/burl.jpg');
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    precacheImage(woodAsset, context);
+  }
+
   @override
   void dispose() {
     _fadeIn.dispose();
@@ -50,13 +59,29 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Center(
-        child: FadeTransition(
-          opacity: _fadeIn,
-          child: FractionallySizedBox(
-            widthFactor: 0.8,
-            child: const GameJournalLogo(),
-          ),
+      body: FadeTransition(
+        opacity: _fadeIn,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const Image(image: woodAsset, fit: BoxFit.cover),
+            const ColoredBox(color: Color(0x26000000)),
+            // Soft dark pool behind the logo keeps the white and blue legible.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  radius: 0.75,
+                  colors: [Color(0xB0000000), Color(0x00000000)],
+                ),
+              ),
+            ),
+            Center(
+              child: FractionallySizedBox(
+                widthFactor: 0.76,
+                child: const GameJournalLogo(),
+              ),
+            ),
+          ],
         ),
       ),
     );
