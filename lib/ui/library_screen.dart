@@ -159,7 +159,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Highscore'),
+        title: const Text('Game Journal'),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),

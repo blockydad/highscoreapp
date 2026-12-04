@@ -18,7 +18,7 @@ class SettingsScreen extends StatelessWidget {
       // the file name filled in; the backup is written wherever it's saved.
       final saved = await FilePicker.platform.saveFile(
         dialogTitle: 'Save backup',
-        fileName: 'highscore-backup-$stamp.zip',
+        fileName: 'game-journal-backup-$stamp.zip',
         type: FileType.custom,
         allowedExtensions: ['zip'],
         bytes: bytes,
@@ -186,7 +186,7 @@ class SettingsScreen extends StatelessWidget {
             const ListTile(
               leading: Icon(Icons.info_outline),
               title: Text('About'),
-              subtitle: Text('Highscore — retro gaming high score tracker. Data is stored locally on this device.'),
+              subtitle: Text('Game Journal — a private high score journal for classic games. Data is stored locally on this device.'),
             ),
           ],
         ),
