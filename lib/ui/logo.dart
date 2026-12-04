@@ -40,7 +40,7 @@ class _LogoPainter extends CustomPainter {
   static const double _lineOverlap = 0.16;
 
   /// GAME sits this far (in ems) in from JOURNAL's right edge.
-  static const double _gameInset = 0.22;
+  static const double _gameInset = 0.32;
 
   /// Righteous cap height as a fraction of the font size (1434 / 2048 units).
   static const double _capHeight = 0.70;
@@ -78,7 +78,7 @@ class _LogoPainter extends CustomPainter {
     final baseline =
         _game.computeDistanceToActualBaseline(TextBaseline.alphabetic);
     final capTop = baseline - em * _capHeight;
-    final gap = gameLeft - em * 0.14;
+    final gap = gameLeft - em * 0.08;
     if (gap <= 0) return;
     final art = Rect.fromLTRB(em * 0.02, capTop, gap, baseline);
     _paintArt(canvas, art);
@@ -91,9 +91,9 @@ class _LogoPainter extends CustomPainter {
     const content = Rect.fromLTRB(26, 16, 285, 196);
     final s = math.min(r.width / content.width, r.height / content.height);
     canvas.save();
-    // Top-left aligned: the top of the saucer is level with the top of
-    // GAME's letters.
-    canvas.translate(r.left, r.top);
+    // Top-right aligned: the art hugs GAME, and the top of the saucer is
+    // level with the top of GAME's letters.
+    canvas.translate(r.right - content.width * s, r.top);
     canvas.scale(s);
     canvas.translate(-content.left, -content.top);
 
