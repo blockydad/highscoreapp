@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,9 +29,10 @@ class SystemSummary {
 class BundledAssets {
   static Future<Set<String>>? _assets;
 
-  static Future<Set<String>> load() => _assets ??= AssetManifest
-      .loadFromAssetBundle(rootBundle)
-      .then((m) => m.listAssets().toSet());
+  static Future<Set<String>> load() =>
+      _assets ??= AssetManifest.loadFromAssetBundle(
+        rootBundle,
+      ).then((m) => m.listAssets().toSet());
 
   /// A system's logo lives beside its photo: system_images/x.png ->
   /// system_logos/x.png.
@@ -62,7 +64,8 @@ class SystemCarousel extends StatefulWidget {
 }
 
 class _SystemCarouselState extends State<SystemCarousel> {
-  final _controller = PageController(viewportFraction: 0.62);
+  static const _fraction = 0.62;
+  final _controller = PageController(viewportFraction: _fraction);
   int _page = 0;
 
   @override
@@ -103,6 +106,10 @@ class _SystemCarouselState extends State<SystemCarousel> {
               height: cardHeight,
               child: PageView.builder(
                 controller: _controller,
+                // Snapping is done by the physics, so a hard swipe can roll
+                // through several cards before it settles on one.
+                pageSnapping: false,
+                physics: const MomentumPagePhysics(viewportFraction: _fraction),
                 itemCount: n,
                 clipBehavior: Clip.none,
                 onPageChanged: (p) => setState(() => _page = p),
@@ -151,6 +158,79 @@ class _SystemCarouselState extends State<SystemCarousel> {
       },
     );
   }
+}
+
+/// Page physics with momentum: a fling coasts as far as its speed carries it,
+/// slows down, and comes to rest exactly on the nearest card. A gentle swipe
+/// moves one card; a hard one can roll through many.
+class MomentumPagePhysics extends ScrollPhysics {
+  const MomentumPagePhysics({required this.viewportFraction, super.parent});
+
+  final double viewportFraction;
+
+  /// How quickly a fling loses speed: the fraction of velocity left after one
+  /// second. Lower stops sooner. Distance coasted is about velocity / 2.
+  static const double drag = 0.135;
+
+  @override
+  MomentumPagePhysics applyTo(ScrollPhysics? ancestor) => MomentumPagePhysics(
+    viewportFraction: viewportFraction,
+    parent: buildParent(ancestor),
+  );
+
+  double _pageExtent(ScrollMetrics m) => m.viewportDimension * viewportFraction;
+
+  /// The page a fling from [m] at [velocity] would coast to, rounded to a card.
+  double targetPixels(ScrollMetrics m, double velocity) {
+    final extent = _pageExtent(m);
+    final coast = velocity.abs() < toleranceFor(m).velocity
+        ? m.pixels
+        : FrictionSimulation(drag, m.pixels, velocity).finalX;
+    var page = (coast / extent).roundToDouble();
+    // A deliberate flick always moves at least one card.
+    final current = m.pixels / extent;
+    if (velocity.abs() > 300) {
+      page = velocity > 0
+          ? math.max(page, current.floorToDouble() + 1)
+          : math.min(page, current.ceilToDouble() - 1);
+    }
+    return (page * extent).clamp(m.minScrollExtent, m.maxScrollExtent);
+  }
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    if (position.outOfRange ||
+        (velocity <= 0 && position.pixels <= position.minScrollExtent) ||
+        (velocity >= 0 && position.pixels >= position.maxScrollExtent)) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final tolerance = toleranceFor(position);
+    final target = targetPixels(position, velocity);
+    if ((target - position.pixels).abs() < tolerance.distance) return null;
+    final towards = (target - position.pixels).sign;
+    // Coast to the card, slowing to a stop right on it.
+    if (velocity.sign == towards && velocity.abs() > 600) {
+      return FrictionSimulation.through(
+        position.pixels,
+        target,
+        velocity,
+        towards * tolerance.velocity,
+      );
+    }
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      target,
+      velocity,
+      tolerance: tolerance,
+    );
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
 }
 
 class _PageIndicator extends StatelessWidget {
@@ -239,8 +319,7 @@ class SystemCard extends StatelessWidget {
                         summary.logoAsset!,
                         fit: BoxFit.contain,
                         semanticLabel: system.name,
-                        errorBuilder: (_, _, _) =>
-                            SystemCardTitle(system.name),
+                        errorBuilder: (_, _, _) => SystemCardTitle(system.name),
                       ),
                     ),
             ),
