@@ -45,6 +45,20 @@ class AppRepository {
     return rows.isEmpty ? null : Game.fromMap(rows.first);
   }
 
+  Future<void> updateGame({
+    required int id,
+    required int systemId,
+    required String name,
+    String? boxArtPath,
+  }) {
+    return _db.update(
+      'games',
+      {'system_id': systemId, 'name': name, 'box_art_path': boxArtPath},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<void> setGameBoxArt(int gameId, String path) {
     return _db.update(
       'games',

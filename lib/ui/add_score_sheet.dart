@@ -17,37 +17,20 @@ class AddScoreSheet extends StatefulWidget {
 }
 
 class _AddScoreSheetState extends State<AddScoreSheet> {
-  static const int _newValue = -1;
-
   final _scoreController = TextEditingController();
-  final _newModeController = TextEditingController();
-  final _newDifficultyController = TextEditingController();
+  final _modeController = TextEditingController();
+  final _difficultyController = TextEditingController();
 
-  List<GameMode> _modes = [];
-  List<GameDifficulty> _difficulties = [];
-  int? _modeId;
-  int? _difficultyId;
-  bool _creatingMode = false;
-  bool _creatingDifficulty = false;
   DateTime _date = DateTime.now();
   String? _screenshotPath;
   bool _busy = false;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final modes = await widget.store.repo.getModes(widget.game.id);
-    final difficulties = await widget.store.repo.getDifficulties(widget.game.id);
-    if (mounted) {
-      setState(() {
-        _modes = modes;
-        _difficulties = difficulties;
-      });
-    }
+  void dispose() {
+    _scoreController.dispose();
+    _modeController.dispose();
+    _difficultyController.dispose();
+    super.dispose();
   }
 
   void _premiumSnack() {
@@ -86,20 +69,15 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
       return;
     }
     setState(() => _busy = true);
-    int? modeId = _modeId;
-    if (_creatingMode) {
-      final label = _newModeController.text.trim();
-      modeId = label.isEmpty
-          ? null
-          : await widget.store.repo.getOrCreateMode(widget.game.id, label);
-    }
-    int? difficultyId = _difficultyId;
-    if (_creatingDifficulty) {
-      final label = _newDifficultyController.text.trim();
-      difficultyId = label.isEmpty
-          ? null
-          : await widget.store.repo.getOrCreateDifficulty(widget.game.id, label);
-    }
+    final modeLabel = _modeController.text.trim();
+    final modeId = modeLabel.isEmpty
+        ? null
+        : await widget.store.repo.getOrCreateMode(widget.game.id, modeLabel);
+    final difficultyLabel = _difficultyController.text.trim();
+    final difficultyId = difficultyLabel.isEmpty
+        ? null
+        : await widget.store.repo
+            .getOrCreateDifficulty(widget.game.id, difficultyLabel);
     await widget.store.repo.addScore(
       gameId: widget.game.id,
       score: score,
@@ -132,6 +110,7 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Add high score', style: Theme.of(context).textTheme.titleLarge),
+            Text(widget.game.name, style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: 12),
             TextField(
               controller: _scoreController,
@@ -140,63 +119,19 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
               autofocus: true,
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              initialValue: _creatingMode ? _newValue : _modeId,
-              decoration: _decoration('Game mode'),
-              items: [
-                const DropdownMenuItem<int>(
-                  value: null,
-                  child: Text('— none —'),
-                ),
-                ..._modes.map(
-                  (m) => DropdownMenuItem<int>(value: m.id, child: Text(m.label)),
-                ),
-                const DropdownMenuItem<int>(
-                  value: _newValue,
-                  child: Text('New mode…'),
-                ),
-              ],
-              onChanged: (v) => setState(() {
-                _creatingMode = v == _newValue;
-                _modeId = v == _newValue ? null : v;
-              }),
+            TextField(
+              controller: _modeController,
+              decoration: _decoration('Game mode (optional)'),
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
             ),
-            if (_creatingMode) ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _newModeController,
-                decoration: _decoration('New mode name'),
-              ),
-            ],
             const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              initialValue: _creatingDifficulty ? _newValue : _difficultyId,
-              decoration: _decoration('Difficulty level'),
-              items: [
-                const DropdownMenuItem<int>(
-                  value: null,
-                  child: Text('— none —'),
-                ),
-                ..._difficulties.map(
-                  (d) => DropdownMenuItem<int>(value: d.id, child: Text(d.label)),
-                ),
-                const DropdownMenuItem<int>(
-                  value: _newValue,
-                  child: Text('New difficulty…'),
-                ),
-              ],
-              onChanged: (v) => setState(() {
-                _creatingDifficulty = v == _newValue;
-                _difficultyId = v == _newValue ? null : v;
-              }),
+            TextField(
+              controller: _difficultyController,
+              decoration: _decoration('Difficulty level (optional)'),
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
             ),
-            if (_creatingDifficulty) ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _newDifficultyController,
-                decoration: _decoration('New difficulty name'),
-              ),
-            ],
             const SizedBox(height: 12),
             Row(
               children: [

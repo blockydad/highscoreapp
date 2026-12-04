@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../models.dart';
 import '../store.dart';
 import 'add_game_sheet.dart';
+import 'add_score_sheet.dart';
 import 'game_detail_screen.dart';
 import 'settings_screen.dart';
 import 'widgets.dart';
@@ -61,6 +62,97 @@ class _LibraryScreenState extends State<LibraryScreen> {
       isScrollControlled: true,
       builder: (_) => AddGameSheet(store: widget.store),
     ).then((_) => _load());
+  }
+
+  Future<void> _showGameMenu(Game game) async {
+    final action = await showModalBottomSheet<_GameAction>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                game.name,
+                style: Theme.of(ctx).textTheme.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.emoji_events),
+              title: const Text('Add new score'),
+              onTap: () => Navigator.of(ctx).pop(_GameAction.addScore),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Configure'),
+              onTap: () => Navigator.of(ctx).pop(_GameAction.configure),
+            ),
+            ListTile(
+              leading: Icon(Icons.delete, color: Theme.of(ctx).colorScheme.error),
+              title: Text(
+                'Delete',
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+              ),
+              onTap: () => Navigator.of(ctx).pop(_GameAction.delete),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case _GameAction.addScore:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => AddScoreSheet(store: widget.store, game: game),
+        );
+      case _GameAction.configure:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => AddGameSheet(store: widget.store, game: game),
+        );
+      case _GameAction.delete:
+        await _confirmDeleteGame(game);
+    }
+    await _load();
+  }
+
+  Future<void> _confirmDeleteGame(Game game) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete ${game.name}?'),
+        content: const Text(
+          'You are about to delete this game entirely. Continue?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Yes'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await widget.store.repo.deleteGame(game.id);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${game.name} deleted.')),
+      );
+    }
   }
 
   @override
@@ -137,6 +229,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         final game = games[i];
                         final best = _bestScores[game.id];
                         return GestureDetector(
+                          onLongPress: () => _showGameMenu(game),
                           onTap: () => Navigator.of(context)
                               .push(
                                 MaterialPageRoute<void>(
@@ -188,3 +281,5 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 }
+
+enum _GameAction { addScore, configure, delete }

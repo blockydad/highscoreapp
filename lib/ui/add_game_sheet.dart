@@ -6,19 +6,22 @@ import '../store.dart';
 import 'widgets.dart';
 
 class AddGameSheet extends StatefulWidget {
-  const AddGameSheet({super.key, required this.store});
+  const AddGameSheet({super.key, required this.store, this.game});
 
   final AppStore store;
+
+  /// When set, the sheet edits this game ("Configure") instead of adding one.
+  final Game? game;
 
   @override
   State<AddGameSheet> createState() => _AddGameSheetState();
 }
 
 class _AddGameSheetState extends State<AddGameSheet> {
-  final _nameController = TextEditingController();
+  late final _nameController = TextEditingController(text: widget.game?.name);
+  late String? _boxArtPath = widget.game?.boxArtPath;
   List<RetroSystem> _systems = [];
   RetroSystem? _system;
-  String? _boxArtPath;
   bool _busy = false;
 
   @override
@@ -28,7 +31,11 @@ class _AddGameSheetState extends State<AddGameSheet> {
       if (mounted) {
         setState(() {
           _systems = systems;
-          _system = systems.isNotEmpty ? systems.first : null;
+          final editing = widget.game;
+          _system = editing != null
+              ? systems.where((s) => s.id == editing.systemId).firstOrNull
+              : null;
+          _system ??= systems.isNotEmpty ? systems.first : null;
         });
       }
     });
@@ -101,11 +108,21 @@ class _AddGameSheetState extends State<AddGameSheet> {
       return;
     }
     setState(() => _busy = true);
-    await widget.store.repo.addGame(
-      systemId: system.id,
-      name: name,
-      boxArtPath: _boxArtPath,
-    );
+    final editing = widget.game;
+    if (editing == null) {
+      await widget.store.repo.addGame(
+        systemId: system.id,
+        name: name,
+        boxArtPath: _boxArtPath,
+      );
+    } else {
+      await widget.store.repo.updateGame(
+        id: editing.id,
+        systemId: system.id,
+        name: name,
+        boxArtPath: _boxArtPath,
+      );
+    }
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -124,7 +141,10 @@ class _AddGameSheetState extends State<AddGameSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Add game', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              widget.game == null ? 'Add game' : 'Configure game',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: _nameController,
@@ -136,14 +156,21 @@ class _AddGameSheetState extends State<AddGameSheet> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<RetroSystem>(
+              // Systems load asynchronously; re-create the field once they
+              // arrive so it shows the right initial system.
+              key: ValueKey(_systems.length),
               initialValue: _system,
+              isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'System',
                 border: OutlineInputBorder(),
               ),
               items: _systems
                   .map(
-                    (s) => DropdownMenuItem(value: s, child: Text(s.name)),
+                    (s) => DropdownMenuItem(
+                      value: s,
+                      child: Text(s.name, overflow: TextOverflow.ellipsis),
+                    ),
                   )
                   .toList(),
               onChanged: (s) => setState(() => _system = s),
@@ -196,7 +223,7 @@ class _AddGameSheetState extends State<AddGameSheet> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Save game'),
+                    : Text(widget.game == null ? 'Save game' : 'Save changes'),
               ),
             ),
           ],
