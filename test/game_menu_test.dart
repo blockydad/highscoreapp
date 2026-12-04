@@ -67,7 +67,7 @@ void main() {
     expect(find.byType(SystemCard), findsOneWidget);
     expect(
       find.byWidgetPredicate(
-        (w) => w is SystemCardTitle && w.name == 'Commodore 64',
+        (w) => w is SystemCard && w.summary.system.name == 'Commodore 64',
       ),
       findsOneWidget,
     );
