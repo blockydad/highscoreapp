@@ -20,13 +20,18 @@ Decoration accentDecoration(List<String> hexes) {
   );
 }
 
-Widget accentBar(List<String> hexes, {double height = 4}) => Container(
-      height: height,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: accentColors(hexes)),
-        borderRadius: BorderRadius.circular(2),
-      ),
-    );
+Widget accentBar(List<String> hexes, {double height = 4}) {
+  final colors = accentColors(hexes);
+  // A gradient needs at least two colors; single-color systems get a solid bar.
+  return Container(
+    height: height,
+    decoration: BoxDecoration(
+      color: colors.length == 1 ? colors.first : null,
+      gradient: colors.length > 1 ? LinearGradient(colors: colors) : null,
+      borderRadius: BorderRadius.circular(2),
+    ),
+  );
+}
 
 Widget systemImage(
   String? asset, {
