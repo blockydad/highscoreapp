@@ -21,6 +21,7 @@ const List<Map<String, Object>> seedSystems = [
   {'key': 'c64', 'name': 'Commodore 64', 'accentColors': ['#1F2A6B'], 'screenscraperId': '66', 'imageAsset': 'assets/system_images/c64.png'},
   {'key': 'apple-ii', 'name': 'Apple II', 'accentColors': ['#4CD964'], 'screenscraperId': '86', 'imageAsset': 'assets/system_images/apple-ii.png', 'aliases': ['Apple II Computers']},
   {'key': 'zx-spectrum', 'name': 'ZX Spectrum', 'accentColors': ['#D42B2B', '#FFD400', '#40E0D0'], 'screenscraperId': '76', 'imageAsset': 'assets/system_images/zx-spectrum.png'},
+  {'key': 'nec-pc', 'name': 'NEC PC', 'accentColors': ['#E60012'], 'screenscraperId': '221', 'imageAsset': 'assets/system_images/nec-pc.png', 'aliases': ['NEC PC-8801', 'PC-88']},
   {'key': 'dos', 'name': 'DOS', 'accentColors': ['#C0C0C0'], 'screenscraperId': '135', 'imageAsset': 'assets/system_images/dos.png', 'aliases': ['IBM PC', 'MS-DOS'], 'mergedKeys': ['ibm-pc', 'ms-dos']},
   {'key': 'sg-1000', 'name': 'Sega SG-1000', 'accentColors': ['#2B4BD4', '#FFFFFF'], 'screenscraperId': '109', 'imageAsset': 'assets/system_images/sg-1000.png'},
   {'key': 'master-system', 'name': 'Sega Master System', 'accentColors': ['#13579E', '#DC143C'], 'screenscraperId': '2', 'imageAsset': 'assets/system_images/master-system.png'},
