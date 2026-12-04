@@ -28,7 +28,7 @@ const List<Map<String, Object>> seedSystems = [
   {'key': 'bbc-micro', 'name': 'BBC Micro (Acorn)', 'accentColors': ['#00A651', '#FFFFFF'], 'screenscraperId': '37', 'imageAsset': 'assets/system_images/bbc-micro.png', 'aliases': ['Acorn Computers']},
   {'key': 'amstrad', 'name': 'Amstrad Computers', 'accentColors': ['#9C2249', '#00A651'], 'screenscraperId': '65', 'imageAsset': 'assets/system_images/amstrad.png'},
   {'key': 'dragon-32', 'name': 'Dragon 32', 'accentColors': ['#FFFFFF', '#FF004D', '#FFA300', '#FFEC27', '#00E436', '#29ADFF'], 'screenscraperId': '91', 'imageAsset': 'assets/system_images/dragon-32.png'},
-  {'key': 'msx', 'name': 'MSX Computers', 'accentColors': ['#1A1A1A', '#808080'], 'screenscraperId': '113', 'imageAsset': 'assets/system_images/msx.png'},
+  {'key': 'msx', 'name': 'MSX Computers', 'accentColors': ['#000000'], 'screenscraperId': '113', 'imageAsset': 'assets/system_images/msx.png'},
   {'key': 'amiga', 'name': 'Commodore Amiga', 'accentColors': ['#E8DCC0', '#808080'], 'screenscraperId': '64', 'imageAsset': 'assets/system_images/amiga.png'},
   {'key': 'arcade', 'name': 'Arcade', 'accentColors': ['#FF2E88', '#00F0FF', '#F5FF00'], 'screenscraperId': '75', 'imageAsset': 'assets/system_images/arcade.png'},
 ];
