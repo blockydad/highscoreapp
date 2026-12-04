@@ -3,7 +3,8 @@
   python3 -I design/system-art/photo_cutout.py PHOTO.png OUT.png PREVIEW.png
 
 Flood-fills the background from the corners (so light parts of the console,
-like a beige case, stay solid), also clears near-white patches, and scales
+like a beige case, stay solid). --clear-white also clears enclosed near-white
+patches (e.g. inside a cable loop), but can eat silver trim. Scales
 photos under 700px up with a light sharpen. Add a glow afterwards with
 prepare.py --glow if the console is dark.
 """
@@ -16,7 +17,7 @@ m=im.copy()
 for p in [(0,0),(w-1,0),(0,h-1),(w-1,h-1)]:
     ImageDraw.floodfill(m,p,(255,0,255),thresh=40)
 arr=np.asarray(im).astype(int)
-bgm=np.all(np.asarray(m)==[255,0,255],axis=2)|((arr.min(2)>215)&((arr.max(2)-arr.min(2))<15))
+bgm=np.all(np.asarray(m)==[255,0,255],axis=2)|(('--clear-white' in sys.argv)&(arr.min(2)>245))
 alpha=Image.fromarray(((~bgm)*255).astype('uint8')).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
 im.putalpha(alpha)
 im=im.crop(im.getbbox())
