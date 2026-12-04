@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
+import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_score_sheet.dart';
 import 'widgets.dart';
@@ -57,6 +56,42 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       isScrollControlled: true,
       builder: (_) => AddScoreSheet(store: widget.store, game: _game!),
     ).then((_) => _load());
+  }
+
+  Future<bool> _confirmDelete(ScoreEntry s) async {
+    final score = NumberFormat('#,##0').format(s.score);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete this score?'),
+        content: Text('$score (achieved ${s.achievedOn}) will be removed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _deleteScore(ScoreEntry s) async {
+    await widget.store.repo.deleteScore(s.id);
+    await _load();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Score deleted.')),
+      );
+    }
   }
 
   @override
@@ -134,6 +169,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                           'Difficulty: ${s.difficultyLabel}',
                         'Achieved ${s.achievedOn}',
                       ].join(' · ');
+                      final shot = MediaPaths.existingFile(s.screenshotPath);
                       return Dismissible(
                         key: ValueKey(s.id),
                         direction: DismissDirection.endToStart,
@@ -143,17 +179,14 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: const Icon(Icons.delete, color: Colors.white),
                         ),
-                        onDismissed: (_) async {
-                          await widget.store.repo.deleteScore(s.id);
-                          await _load();
-                        },
+                        confirmDismiss: (_) => _confirmDelete(s),
+                        onDismissed: (_) => _deleteScore(s),
                         child: ListTile(
-                          leading: s.screenshotPath != null &&
-                                  File(s.screenshotPath!).existsSync()
+                          leading: shot != null
                               ? ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
                                   child: Image.file(
-                                    File(s.screenshotPath!),
+                                    shot,
                                     width: 48,
                                     height: 48,
                                     fit: BoxFit.cover,
@@ -165,6 +198,15 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           subtitle: Text(subtitle),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            tooltip: 'Delete score',
+                            onPressed: () async {
+                              if (await _confirmDelete(s)) {
+                                await _deleteScore(s);
+                              }
+                            },
+                          ),
                         ),
                       );
                     },

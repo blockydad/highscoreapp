@@ -1,6 +1,6 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
+
+import '../services/media_paths.dart';
 
 List<Color> accentColors(List<String> hexes) => hexes
     .map((h) => Color(int.parse(h.replaceFirst('#', ''), radix: 16) | 0xFF000000))
@@ -77,14 +77,14 @@ Widget boxArtImage(
   double height = 88,
   List<String>? accent,
 }) {
-  final hasImage = path != null && File(path).existsSync();
+  final file = MediaPaths.existingFile(path);
   return ClipRRect(
     borderRadius: BorderRadius.circular(12),
     child: SizedBox(
       width: width,
       height: height,
-      child: hasImage
-          ? Image.file(File(path), fit: BoxFit.cover)
+      child: file != null
+          ? Image.file(file, fit: BoxFit.cover)
           : Container(
               decoration: accent != null
                   ? accentDecoration(accent)

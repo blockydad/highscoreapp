@@ -5,8 +5,10 @@ import 'package:highscoreapp/models.dart';
 import 'package:highscoreapp/seed_data.dart';
 
 void main() {
-  test('seed data has 18 unique systems with valid colors and screenscraper ids', () {
-    expect(seedSystems.length, 27);
+  test('seed data has unique systems and keys with valid colors and screenscraper ids', () {
+    expect(seedSystems.length, 28);
+    final keys = seedSystems.map((s) => s['key'] as String).toList();
+    expect(keys.toSet().length, keys.length);
     final names = seedSystems.map((s) => s['name'] as String).toList();
     expect(names.toSet().length, names.length);
     for (final s in seedSystems) {

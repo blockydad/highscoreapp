@@ -21,6 +21,11 @@ jobs:
         with:
           name: highscore-debug.apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+      - run: flutter build apk --release --split-per-abi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: highscore-arm64.apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 
   release:
     name: Publish APK to dev release
@@ -36,11 +41,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK=$(find dist -type f -name '*.apk' | head -1)
           mkdir -p out
-          cp "$APK" out/highscore-debug.apk
-          if gh release view dev-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload dev-latest out/highscore-debug.apk --clobber --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create dev-latest out/highscore-debug.apk --title "Dev builds" --notes "Automated debug APK from PR CI" --prerelease --repo "$GITHUB_REPOSITORY"
+          cp "$(find dist/highscore-debug.apk -type f -name '*.apk' | head -1)" out/highscore-debug.apk
+          cp "$(find dist/highscore-arm64.apk -type f -name '*.apk' | head -1)" out/highscore-arm64.apk
+          if ! gh release view dev-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create dev-latest --title "Dev builds" --notes "Automated APKs from PR CI. highscore-arm64.apk is the small release build for phones; highscore-debug.apk is the large debug build." --prerelease --repo "$GITHUB_REPOSITORY"
           fi
+          gh release upload dev-latest out/highscore-debug.apk out/highscore-arm64.apk --clobber --repo "$GITHUB_REPOSITORY"
