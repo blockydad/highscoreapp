@@ -213,10 +213,15 @@ class SystemCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.black,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: cardCream, width: 1.5),
           boxShadow: const [
             BoxShadow(color: Color(0x55F5F0DC), blurRadius: 16),
           ],
+        ),
+        // The frame is painted over the contents, so the accent strip can't
+        // cover it at the top corners.
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: cardCream, width: 1.5),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
