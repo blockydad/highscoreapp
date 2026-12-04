@@ -43,11 +43,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         path != null && bundled.contains(path) ? path : null;
     final games = await repo.getGames();
     final counts = <int, int>{};
-    final best = <int, int>{};
     for (final g in games) {
       counts[g.systemId] = (counts[g.systemId] ?? 0) + 1;
-      final b = await repo.bestScore(g.id);
-      if (b != null && b > (best[g.systemId] ?? -1)) best[g.systemId] = b;
     }
     if (mounted) {
       setState(() {
@@ -58,7 +55,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
               SystemSummary(
                 system: s,
                 gameCount: counts[s.id]!,
-                bestScore: best[s.id],
                 photoAsset: ifBundled(s.imageAsset),
                 logoAsset: ifBundled(BundledAssets.logoFor(s.imageAsset)),
               ),
@@ -94,15 +90,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         toolbarHeight: 64,
         title: const SizedBox(height: 44, child: GameJournalLogo()),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: 'Settings',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => SettingsScreen(store: widget.store),
-              ),
-            ),
-          ),
+          SettingsScreen.cog(context, widget.store),
         ],
       ),
       body: Stack(
@@ -114,21 +102,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           const ColoredBox(color: Color(0x33000000)),
           if (_loaded && _systems.isEmpty)
-            Center(
-              child: Container(
-                margin: const EdgeInsets.all(32),
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Text(
-                  'No games yet. Tap + to add your first retro game.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 16),
-                ),
-              ),
-            )
+            const EmptyJournalHint()
           else if (_systems.isNotEmpty)
             SystemCarousel(systems: _systems, onOpen: _openSystem),
         ],
@@ -145,4 +119,119 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
     );
   }
+}
+
+/// Fresh-install home: a message on the wood with a glowing arrow curving
+/// down to the add button in the lower right.
+class EmptyJournalHint extends StatelessWidget {
+  const EmptyJournalHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        final messageTop = size.height * 0.26;
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _HintArrowPainter(
+                  // From under the message's right side...
+                  start: Offset(size.width * 0.62, messageTop + 150),
+                  // ...to just above and left of the add button.
+                  end: Offset(size.width - 62, size.height - 96),
+                ),
+              ),
+            ),
+            Positioned(
+              top: messageTop,
+              left: 32,
+              right: 32,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 22,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.82),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF5F0DC)),
+                ),
+                child: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      "You haven't added any games yet!",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Righteous',
+                        fontSize: 22,
+                        height: 1.2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'Tap + to add your first one.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Righteous',
+                        fontSize: 15,
+                        color: Color(0xFF7FE3FF),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _HintArrowPainter extends CustomPainter {
+  _HintArrowPainter({required this.start, required this.end});
+
+  final Offset start;
+  final Offset end;
+
+  static const Color _blue = Color(0xFF7FE3FF);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final control = Offset(start.dx - 10, end.dy - 40);
+    final path = Path()
+      ..moveTo(start.dx, start.dy)
+      ..quadraticBezierTo(control.dx, control.dy, end.dx, end.dy);
+    // Arrowhead along the curve's final direction.
+    final dir = end - control;
+    final unit = dir / dir.distance;
+    final normal = Offset(-unit.dy, unit.dx);
+    const head = 16.0;
+    final tip = Path()
+      ..moveTo(end.dx - unit.dx * head + normal.dx * head * 0.6,
+          end.dy - unit.dy * head + normal.dy * head * 0.6)
+      ..lineTo(end.dx, end.dy)
+      ..lineTo(end.dx - unit.dx * head - normal.dx * head * 0.6,
+          end.dy - unit.dy * head - normal.dy * head * 0.6);
+    for (final (blur, opacity) in [(8.0, 0.6), (0.0, 1.0)]) {
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = _blue.withValues(alpha: opacity)
+        ..maskFilter =
+            blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null;
+      canvas.drawPath(path, paint);
+      canvas.drawPath(tip, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HintArrowPainter old) =>
+      old.start != start || old.end != end;
 }

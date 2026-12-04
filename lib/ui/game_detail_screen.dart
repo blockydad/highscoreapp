@@ -6,6 +6,7 @@ import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_score_sheet.dart';
 import 'journal_icon.dart';
+import 'settings_screen.dart';
 import 'widgets.dart';
 
 class GameDetailScreen extends StatefulWidget {
@@ -107,7 +108,10 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return Scaffold(
-      appBar: AppBar(title: Text(game.name)),
+      appBar: AppBar(
+        title: Text(game.name),
+        actions: [SettingsScreen.cog(context, widget.store)],
+      ),
       body: Column(
         children: [
           Padding(
