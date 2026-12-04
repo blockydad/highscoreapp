@@ -5,10 +5,15 @@ import '../models.dart';
 import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_score_sheet.dart';
+import 'journal_icon.dart';
 import 'widgets.dart';
 
 class GameDetailScreen extends StatefulWidget {
-  const GameDetailScreen({super.key, required this.store, required this.gameId});
+  const GameDetailScreen({
+    super.key,
+    required this.store,
+    required this.gameId,
+  });
 
   final AppStore store;
   final int gameId;
@@ -88,9 +93,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     await widget.store.repo.deleteScore(s.id);
     await _load();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Score deleted.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Score deleted.')));
     }
   }
 
@@ -160,6 +165,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             child: _scores.isEmpty
                 ? const Center(child: Text('No high scores yet.'))
                 : ListView.builder(
+                    padding: const EdgeInsets.only(
+                      bottom: backToJournalClearance,
+                    ),
                     itemCount: _scores.length,
                     itemBuilder: (context, index) {
                       final s = _scores[index];
@@ -214,10 +222,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAddScore,
-        icon: const Icon(Icons.add),
-        label: const Text('Add high score'),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: backToJournalRow(
+        action: FloatingActionButton.extended(
+          onPressed: _openAddScore,
+          icon: const Icon(Icons.add),
+          label: const Text('Add high score'),
+        ),
       ),
     );
   }

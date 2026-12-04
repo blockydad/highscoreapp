@@ -65,7 +65,7 @@ Widget systemImage(
       asset,
       width: size,
       height: size,
-      fit: BoxFit.cover,
+      fit: BoxFit.contain,
       errorBuilder: (context, error, stackTrace) => fallback,
     ),
   );
