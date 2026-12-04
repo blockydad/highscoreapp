@@ -3,13 +3,13 @@ import 'package:material_ui/material_ui.dart';
 class AppTheme {
   static const Color _seed = Color(0xFF607D8B);
 
-  /// Display face for headings, names, scores and buttons; body text stays in
-  /// the platform font for readability.
+  /// The app's one typeface, used for all text.
   static const String displayFont = 'Righteous';
 
   static ThemeData light() => _withDisplayFont(
         ThemeData(
           useMaterial3: true,
+          fontFamily: displayFont,
           brightness: Brightness.light,
           colorScheme: ColorScheme.fromSeed(
             seedColor: _seed,
@@ -21,6 +21,7 @@ class AppTheme {
   static ThemeData dark() => _withDisplayFont(
         ThemeData(
           useMaterial3: true,
+          fontFamily: displayFont,
           brightness: Brightness.dark,
           colorScheme: ColorScheme.fromSeed(
             seedColor: _seed,

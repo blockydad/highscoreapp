@@ -71,12 +71,14 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('1 game'), findsOneWidget);
+    expect(find.text('1 game'), findsOneWidget); // count only, no best score
     // Tapping the centered card opens that system's games.
     await tester.tap(find.byType(SystemCard));
     await settle(tester);
     expect(find.byType(SystemGamesScreen), findsOneWidget);
     expect(find.text('Impossibel Mission'), findsOneWidget);
+    // The settings cog is on every screen but Settings itself.
+    expect(find.byTooltip('Settings'), findsOneWidget);
   }
 
   Future<void> openMenu(WidgetTester tester) async {
@@ -117,6 +119,7 @@ void main() {
     await tester.tap(find.text('Impossibel Mission'));
     await settle(tester);
     expect(find.text('Add high score'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
     await tester.tap(find.text('Back to Journal'));
     await settle(tester);
     expect(find.byType(SystemCard), findsOneWidget);
@@ -173,4 +176,29 @@ void main() {
       expect(scores.single.difficultyLabel, 'B');
     },
   );
+
+  testWidgets('a fresh journal shows the empty-state hint', (tester) async {
+    MediaPaths.setBaseForTesting('/nonexistent');
+    addTearDown(() => MediaPaths.setBaseForTesting(null));
+    late AppRepository empty;
+    await tester.runAsync(() async {
+      empty = AppRepository(
+        await openAppDatabaseAt(
+          '${Directory.systemTemp.createTempSync('gj').path}/e.db',
+          factory: databaseFactoryFfiNoIsolate,
+        ),
+      );
+    });
+    final store = AppStore(
+      repo: empty,
+      storage: StorageService(),
+      screenscraper: ScreenscraperService(),
+      entitlements: EntitlementService(),
+    );
+    await tester.pumpWidget(MaterialApp(home: LibraryScreen(store: store)));
+    await settle(tester);
+    expect(find.text("You haven't added any games yet!"), findsOneWidget);
+    expect(find.byType(EmptyJournalHint), findsOneWidget);
+    expect(find.byType(SystemCard), findsNothing);
+  });
 }

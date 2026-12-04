@@ -7,6 +7,7 @@ import 'add_game_sheet.dart';
 import 'add_score_sheet.dart';
 import 'game_detail_screen.dart';
 import 'journal_icon.dart';
+import 'settings_screen.dart';
 import 'widgets.dart';
 
 /// One system's games, opened by tapping its card on the home carousel.
@@ -169,6 +170,7 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(system.name),
+        actions: [SettingsScreen.cog(context, widget.store)],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(6),
           child: accentBar(system.accentColors, height: 6),

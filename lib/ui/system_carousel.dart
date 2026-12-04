@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
 import '../models.dart';
 import 'widgets.dart';
@@ -12,14 +11,12 @@ class SystemSummary {
   const SystemSummary({
     required this.system,
     required this.gameCount,
-    this.bestScore,
     this.photoAsset,
     this.logoAsset,
   });
 
   final RetroSystem system;
   final int gameCount;
-  final int? bestScore;
 
   /// Bundled photo and logo for the system, when the app ships them.
   final String? photoAsset;
@@ -42,6 +39,10 @@ class BundledAssets {
 }
 
 const Color _electricBlue = Color(0xFF7FE3FF);
+
+/// Card frame color on the home carousel: a warm cream, like the
+/// Intellivision's gold trim.
+const Color cardCream = Color(0xFFF5F0DC);
 
 /// Cover-flow carousel: the centered card faces the viewer and its
 /// neighbours angle away in 3D. Tapping a side card brings it to the
@@ -187,7 +188,7 @@ class _PageIndicator extends StatelessWidget {
 }
 
 /// A system's card: accent blocks and name across the top, the system's
-/// photo in the middle, and its game count and best score at the bottom.
+/// photo in the middle, and its game count at the bottom.
 class SystemCard extends StatelessWidget {
   const SystemCard({super.key, required this.summary});
 
@@ -197,11 +198,7 @@ class SystemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final system = summary.system;
     final count = summary.gameCount;
-    final best = summary.bestScore;
-    final stats = [
-      '$count game${count == 1 ? '' : 's'}',
-      if (best != null) 'best ${NumberFormat('#,##0').format(best)}',
-    ].join('  ·  ');
+    final stats = '$count game${count == 1 ? '' : 's'}';
     const placeholder = Center(
       child: Icon(
         Icons.videogame_asset_outlined,
@@ -216,9 +213,9 @@ class SystemCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.black,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _electricBlue, width: 1.5),
+          border: Border.all(color: cardCream, width: 1.5),
           boxShadow: const [
-            BoxShadow(color: Color(0x557FE3FF), blurRadius: 16),
+            BoxShadow(color: Color(0x55F5F0DC), blurRadius: 16),
           ],
         ),
         clipBehavior: Clip.antiAlias,

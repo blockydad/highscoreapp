@@ -9,6 +9,15 @@ import 'journal_icon.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.store});
 
+  /// The settings cog for app bars on every screen but Settings itself.
+  static Widget cog(BuildContext context, AppStore store) => IconButton(
+        icon: const Icon(Icons.settings),
+        tooltip: 'Settings',
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => SettingsScreen(store: store)),
+        ),
+      );
+
   final AppStore store;
 
   Future<void> _exportBackup(BuildContext context) async {
@@ -132,14 +141,19 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.palette),
               title: const Text('Theme'),
-              trailing: SegmentedButton<ThemeMode>(
-                segments: const [
-                  ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
-                  ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                  ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-                ],
-                selected: {store.themeMode},
-                onSelectionChanged: (s) => store.setThemeMode(s.first),
+              // Below the title rather than trailing it, so the wider
+              // Righteous labels never squeeze the title.
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
+                    ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                  ],
+                  selected: {store.themeMode},
+                  onSelectionChanged: (s) => store.setThemeMode(s.first),
+                ),
               ),
             ),
             const Divider(),
