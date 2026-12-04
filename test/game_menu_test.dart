@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:highscoreapp/db.dart';
 import 'package:highscoreapp/repository.dart';
@@ -7,6 +9,8 @@ import 'package:highscoreapp/services/screenscraper_service.dart';
 import 'package:highscoreapp/services/storage_service.dart';
 import 'package:highscoreapp/store.dart';
 import 'package:highscoreapp/ui/library_screen.dart';
+import 'package:highscoreapp/ui/system_carousel.dart';
+import 'package:highscoreapp/ui/system_games_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -32,8 +36,9 @@ void main() {
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
+      // A fresh database per test (the shared in-memory one leaks between tests).
       final db = await openAppDatabaseAt(
-        inMemoryDatabasePath,
+        '${Directory.systemTemp.createTempSync('gj').path}/t.db',
         factory: databaseFactoryFfiNoIsolate,
       );
       repo = AppRepository(db);
@@ -49,7 +54,6 @@ void main() {
     );
     await tester.pumpWidget(MaterialApp(home: LibraryScreen(store: store)));
     await settle(tester);
-    expect(find.text('Impossibel Mission'), findsOneWidget);
     // The title bar shows the logo rather than plain text.
     expect(
       find.descendant(
@@ -58,6 +62,15 @@ void main() {
       ),
       findsOneWidget,
     );
+    // Home shows only systems that have games: one card, Commodore 64.
+    expect(find.byType(SystemCard), findsOneWidget);
+    expect(find.text('COMMODORE 64'), findsOneWidget);
+    expect(find.text('1 game'), findsOneWidget);
+    // Tapping the centered card opens that system's games.
+    await tester.tap(find.byType(SystemCard));
+    await settle(tester);
+    expect(find.byType(SystemGamesScreen), findsOneWidget);
+    expect(find.text('Impossibel Mission'), findsOneWidget);
   }
 
   Future<void> openMenu(WidgetTester tester) async {

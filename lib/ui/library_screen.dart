@@ -1,15 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
-import '../models.dart';
 import '../store.dart';
 import 'add_game_sheet.dart';
-import 'add_score_sheet.dart';
-import 'game_detail_screen.dart';
 import 'logo.dart';
 import 'settings_screen.dart';
-import 'widgets.dart';
+import 'system_carousel.dart';
+import 'system_games_screen.dart';
 
+/// Home screen: a cover-flow carousel of the systems you've logged games
+/// for, on burl woodgrain. Tap a system to see its games.
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key, required this.store});
 
@@ -20,9 +19,8 @@ class LibraryScreen extends StatefulWidget {
 }
 
 class _LibraryScreenState extends State<LibraryScreen> {
-  List<RetroSystem> _systems = [];
-  Map<int, List<Game>> _gamesBySystem = {};
-  Map<int, int> _bestScores = {};
+  List<SystemSummary> _systems = [];
+  bool _loaded = false;
 
   @override
   void initState() {
@@ -38,122 +36,48 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _load() async {
-    final systems = await widget.store.repo.getSystems();
-    final games = await widget.store.repo.getGames();
-    final bySystem = <int, List<Game>>{};
-    for (final g in games) {
-      (bySystem[g.systemId] ??= []).add(g);
-    }
+    final repo = widget.store.repo;
+    final systems = await repo.getSystems();
+    final games = await repo.getGames();
+    final counts = <int, int>{};
     final best = <int, int>{};
     for (final g in games) {
-      best[g.id] = await widget.store.repo.bestScore(g.id) ?? 0;
+      counts[g.systemId] = (counts[g.systemId] ?? 0) + 1;
+      final b = await repo.bestScore(g.id);
+      if (b != null && b > (best[g.systemId] ?? -1)) best[g.systemId] = b;
     }
     if (mounted) {
       setState(() {
-        _systems = systems.where((s) => bySystem.containsKey(s.id)).toList();
-        _gamesBySystem = bySystem;
-        _bestScores = best;
+        _loaded = true;
+        _systems = [
+          for (final s in systems)
+            if (counts.containsKey(s.id))
+              SystemSummary(
+                system: s,
+                gameCount: counts[s.id]!,
+                bestScore: best[s.id],
+              ),
+        ];
       });
     }
   }
 
-  void _openAddGame() {
-    showModalBottomSheet<void>(
+  Future<void> _openAddGame() async {
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (_) => AddGameSheet(store: widget.store),
-    ).then((_) => _load());
-  }
-
-  Future<void> _showGameMenu(Game game) async {
-    final action = await showModalBottomSheet<_GameAction>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                game.name,
-                style: Theme.of(ctx).textTheme.titleMedium,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.emoji_events),
-              title: const Text('Add new score'),
-              onTap: () => Navigator.of(ctx).pop(_GameAction.addScore),
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit),
-              title: const Text('Configure'),
-              onTap: () => Navigator.of(ctx).pop(_GameAction.configure),
-            ),
-            ListTile(
-              leading: Icon(Icons.delete, color: Theme.of(ctx).colorScheme.error),
-              title: Text(
-                'Delete',
-                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
-              ),
-              onTap: () => Navigator.of(ctx).pop(_GameAction.delete),
-            ),
-          ],
-        ),
-      ),
     );
-    if (!mounted || action == null) return;
-    switch (action) {
-      case _GameAction.addScore:
-        await showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          builder: (_) => AddScoreSheet(store: widget.store, game: game),
-        );
-      case _GameAction.configure:
-        await showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          builder: (_) => AddGameSheet(store: widget.store, game: game),
-        );
-      case _GameAction.delete:
-        await _confirmDeleteGame(game);
-    }
     await _load();
   }
 
-  Future<void> _confirmDeleteGame(Game game) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete ${game.name}?'),
-        content: const Text(
-          'You are about to delete this game entirely. Continue?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Yes'),
-          ),
-        ],
+  Future<void> _openSystem(SystemSummary s) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SystemGamesScreen(store: widget.store, system: s.system),
       ),
     );
-    if (ok != true) return;
-    await widget.store.repo.deleteGame(game.id);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${game.name} deleted.')),
-      );
-    }
+    await _load();
   }
 
   @override
@@ -167,6 +91,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
+            tooltip: 'Settings',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => SettingsScreen(store: widget.store),
@@ -175,115 +100,44 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ],
       ),
-      body: _systems.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const Image(
+            image: AssetImage('assets/images/burl.jpg'),
+            fit: BoxFit.cover,
+          ),
+          const ColoredBox(color: Color(0x33000000)),
+          if (_loaded && _systems.isEmpty)
+            Center(
+              child: Container(
+                margin: const EdgeInsets.all(32),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Text(
                   'No games yet. Tap + to add your first retro game.',
                   textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
               ),
             )
-          : ListView.builder(
-              itemCount: _systems.length,
-              itemBuilder: (context, index) {
-                final system = _systems[index];
-                final games = _gamesBySystem[system.id] ?? [];
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                      child: Row(
-                        children: [
-                          systemImage(
-                            system.imageAsset,
-                            size: 36,
-                            accent: system.accentColors,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              system.name,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                          ),
-                          Text(
-                            '${games.length} game${games.length == 1 ? '' : 's'}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    accentBar(system.accentColors),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(12),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.72,
-                      ),
-                      itemCount: games.length,
-                      itemBuilder: (context, i) {
-                        final game = games[i];
-                        final best = _bestScores[game.id];
-                        return GestureDetector(
-                          onLongPress: () => _showGameMenu(game),
-                          onTap: () => Navigator.of(context)
-                              .push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => GameDetailScreen(
-                                    store: widget.store,
-                                    gameId: game.id,
-                                  ),
-                                ),
-                              )
-                              .then((_) => _load()),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: boxArtImage(
-                                  game.boxArtPath,
-                                  width: double.infinity,
-                                  height: double.infinity,
-                                  accent: system.accentColors,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                game.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodyMedium,
-                              ),
-                              Text(
-                                best == null
-                                    ? 'No scores yet'
-                                    : 'Best ${NumberFormat('#,##0').format(best)}',
-                                maxLines: 1,
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                );
-              },
-            ),
+          else if (_systems.isNotEmpty)
+            SystemCarousel(systems: _systems, onOpen: _openSystem),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
+        tooltip: 'Add game',
         onPressed: _openAddGame,
+        backgroundColor: Colors.black,
+        foregroundColor: const Color(0xFF7FE3FF),
+        shape: const CircleBorder(
+          side: BorderSide(color: Color(0xFF7FE3FF), width: 2),
+        ),
         child: const Icon(Icons.add),
       ),
     );
   }
 }
-
-enum _GameAction { addScore, configure, delete }

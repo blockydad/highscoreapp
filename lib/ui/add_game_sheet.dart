@@ -6,9 +6,17 @@ import '../store.dart';
 import 'widgets.dart';
 
 class AddGameSheet extends StatefulWidget {
-  const AddGameSheet({super.key, required this.store, this.game});
+  const AddGameSheet({
+    super.key,
+    required this.store,
+    this.game,
+    this.initialSystemId,
+  });
 
   final AppStore store;
+
+  /// Preselects this system when adding (e.g. from a system's games screen).
+  final int? initialSystemId;
 
   /// When set, the sheet edits this game ("Configure") instead of adding one.
   final Game? game;
@@ -31,9 +39,9 @@ class _AddGameSheetState extends State<AddGameSheet> {
       if (mounted) {
         setState(() {
           _systems = systems;
-          final editing = widget.game;
-          _system = editing != null
-              ? systems.where((s) => s.id == editing.systemId).firstOrNull
+          final preset = widget.game?.systemId ?? widget.initialSystemId;
+          _system = preset != null
+              ? systems.where((s) => s.id == preset).firstOrNull
               : null;
           _system ??= systems.isNotEmpty ? systems.first : null;
         });
