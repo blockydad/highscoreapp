@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/backup_service.dart';
 import '../store.dart';
+import 'journal_icon.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.store});
@@ -24,15 +25,15 @@ class SettingsScreen extends StatelessWidget {
         bytes: bytes,
       );
       if (saved != null && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Backup saved.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Backup saved.')));
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Export failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
       }
     }
   }
@@ -65,8 +66,9 @@ class SettingsScreen extends StatelessWidget {
     );
     if (confirmed != true) return;
     try {
-      final images = await BackupService(store.repo)
-          .importFrom(result.files.single.path!);
+      final images = await BackupService(
+        store.repo,
+      ).importFrom(result.files.single.path!);
       await store.reload();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -81,9 +83,9 @@ class SettingsScreen extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Import failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Import failed: $e')));
       }
     }
   }
@@ -125,6 +127,7 @@ class SettingsScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: store,
         builder: (context, _) => ListView(
+          padding: const EdgeInsets.only(bottom: backToJournalClearance),
           children: [
             ListTile(
               leading: const Icon(Icons.palette),
@@ -173,24 +176,32 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.upload_file),
               title: const Text('Export backup'),
-              subtitle: const Text('Save all games, scores and images as a .zip file on this device.'),
+              subtitle: const Text(
+                'Save all games, scores and images as a .zip file on this device.',
+              ),
               onTap: () => _exportBackup(context),
             ),
             ListTile(
               leading: const Icon(Icons.download),
               title: const Text('Import backup'),
-              subtitle: const Text('Replace all games and scores from a backup file.'),
+              subtitle: const Text(
+                'Replace all games and scores from a backup file.',
+              ),
               onTap: () => _importBackup(context),
             ),
             const Divider(),
             const ListTile(
               leading: Icon(Icons.info_outline),
               title: Text('About'),
-              subtitle: Text('Game Journal — a private high score journal for classic games. Data is stored locally on this device.'),
+              subtitle: Text(
+                'Game Journal — a private high score journal for classic games. Data is stored locally on this device.',
+              ),
             ),
           ],
         ),
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: backToJournalRow(),
     );
   }
 }

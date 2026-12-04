@@ -6,6 +6,7 @@ import '../store.dart';
 import 'add_game_sheet.dart';
 import 'add_score_sheet.dart';
 import 'game_detail_screen.dart';
+import 'journal_icon.dart';
 import 'widgets.dart';
 
 /// One system's games, opened by tapping its card on the home carousel.
@@ -61,10 +62,8 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => AddGameSheet(
-        store: widget.store,
-        initialSystemId: widget.system.id,
-      ),
+      builder: (_) =>
+          AddGameSheet(store: widget.store, initialSystemId: widget.system.id),
     );
     await _load();
   }
@@ -96,7 +95,10 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
               onTap: () => Navigator.of(ctx).pop(_GameAction.configure),
             ),
             ListTile(
-              leading: Icon(Icons.delete, color: Theme.of(ctx).colorScheme.error),
+              leading: Icon(
+                Icons.delete,
+                color: Theme.of(ctx).colorScheme.error,
+              ),
               title: Text(
                 'Delete',
                 style: TextStyle(color: Theme.of(ctx).colorScheme.error),
@@ -154,9 +156,9 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
     if (ok != true) return;
     await widget.store.repo.deleteGame(game.id);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${game.name} deleted.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('${game.name} deleted.')));
     }
   }
 
@@ -183,7 +185,12 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
               ),
             )
           : GridView.builder(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(
+                12,
+                12,
+                12,
+                backToJournalClearance,
+              ),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 crossAxisSpacing: 12,
@@ -236,10 +243,13 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
                 );
               },
             ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Add game',
-        onPressed: _openAddGame,
-        child: const Icon(Icons.add),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: backToJournalRow(
+        action: FloatingActionButton(
+          tooltip: 'Add game',
+          onPressed: _openAddGame,
+          child: const Icon(Icons.add),
+        ),
       ),
     );
   }

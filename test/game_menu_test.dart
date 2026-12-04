@@ -42,8 +42,9 @@ void main() {
         factory: databaseFactoryFfiNoIsolate,
       );
       repo = AppRepository(db);
-      final c64 =
-          (await repo.getSystems()).singleWhere((s) => s.name == 'Commodore 64');
+      final c64 = (await repo.getSystems()).singleWhere(
+        (s) => s.name == 'Commodore 64',
+      );
       gameId = await repo.addGame(systemId: c64.id, name: 'Impossibel Mission');
     });
     final store = AppStore(
@@ -64,7 +65,12 @@ void main() {
     );
     // Home shows only systems that have games: one card, Commodore 64.
     expect(find.byType(SystemCard), findsOneWidget);
-    expect(find.text('COMMODORE 64'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is SystemCardTitle && w.name == 'Commodore 64',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('1 game'), findsOneWidget);
     // Tapping the centered card opens that system's games.
     await tester.tap(find.byType(SystemCard));
@@ -81,8 +87,9 @@ void main() {
     expect(find.text('Delete'), findsOneWidget);
   }
 
-  testWidgets('long press > Delete asks first; Cancel keeps, Yes deletes',
-      (tester) async {
+  testWidgets('long press > Delete asks first; Cancel keeps, Yes deletes', (
+    tester,
+  ) async {
     await pumpLibrary(tester);
 
     await openMenu(tester);
@@ -105,6 +112,17 @@ void main() {
     expect(await tester.runAsync(() => repo.getGames()), isEmpty);
   });
 
+  testWidgets('Back to Journal returns home from a game', (tester) async {
+    await pumpLibrary(tester);
+    await tester.tap(find.text('Impossibel Mission'));
+    await settle(tester);
+    expect(find.text('Add high score'), findsOneWidget);
+    await tester.tap(find.text('Back to Journal'));
+    await settle(tester);
+    expect(find.byType(SystemCard), findsOneWidget);
+    expect(find.text('Back to Journal'), findsNothing);
+  });
+
   testWidgets('long press > Configure fixes the name', (tester) async {
     await pumpLibrary(tester);
     await openMenu(tester);
@@ -124,30 +142,35 @@ void main() {
     expect(find.text('Impossible Mission'), findsOneWidget);
   });
 
-  testWidgets('long press > Add new score: mode and difficulty are plain text',
-      (tester) async {
-    await pumpLibrary(tester);
-    await openMenu(tester);
-    await tester.tap(find.text('Add new score'));
-    await settle(tester);
-    expect(find.text('Add high score'), findsOneWidget);
-    expect(find.byType(DropdownButtonFormField<int>), findsNothing);
+  testWidgets(
+    'long press > Add new score: mode and difficulty are plain text',
+    (tester) async {
+      await pumpLibrary(tester);
+      await openMenu(tester);
+      await tester.tap(find.text('Add new score'));
+      await settle(tester);
+      expect(find.text('Add high score'), findsOneWidget);
+      expect(find.byType(DropdownButtonFormField<int>), findsNothing);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Score *'), '12,500');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Game mode (optional)'),
-      'Game 3',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Difficulty level (optional)'),
-      'B',
-    );
-    await tester.tap(find.text('Save score'));
-    await settle(tester);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Score *'),
+        '12,500',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Game mode (optional)'),
+        'Game 3',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Difficulty level (optional)'),
+        'B',
+      );
+      await tester.tap(find.text('Save score'));
+      await settle(tester);
 
-    final scores = (await tester.runAsync(() => repo.getScores(gameId)))!;
-    expect(scores.single.score, 12500);
-    expect(scores.single.modeLabel, 'Game 3');
-    expect(scores.single.difficultyLabel, 'B');
-  });
+      final scores = (await tester.runAsync(() => repo.getScores(gameId)))!;
+      expect(scores.single.score, 12500);
+      expect(scores.single.modeLabel, 'Game 3');
+      expect(scores.single.difficultyLabel, 'B');
+    },
+  );
 }

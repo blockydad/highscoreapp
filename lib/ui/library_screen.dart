@@ -38,6 +38,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Future<void> _load() async {
     final repo = widget.store.repo;
     final systems = await repo.getSystems();
+    final bundled = await BundledAssets.load();
+    String? ifBundled(String? path) =>
+        path != null && bundled.contains(path) ? path : null;
     final games = await repo.getGames();
     final counts = <int, int>{};
     final best = <int, int>{};
@@ -56,6 +59,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 system: s,
                 gameCount: counts[s.id]!,
                 bestScore: best[s.id],
+                photoAsset: ifBundled(s.imageAsset),
+                logoAsset: ifBundled(BundledAssets.logoFor(s.imageAsset)),
               ),
         ];
       });

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -12,11 +13,32 @@ class SystemSummary {
     required this.system,
     required this.gameCount,
     this.bestScore,
+    this.photoAsset,
+    this.logoAsset,
   });
 
   final RetroSystem system;
   final int gameCount;
   final int? bestScore;
+
+  /// Bundled photo and logo for the system, when the app ships them.
+  final String? photoAsset;
+  final String? logoAsset;
+}
+
+/// The app's bundled asset paths, loaded once from the asset manifest, so
+/// cards only try images that actually exist.
+class BundledAssets {
+  static Future<Set<String>>? _assets;
+
+  static Future<Set<String>> load() => _assets ??= AssetManifest
+      .loadFromAssetBundle(rootBundle)
+      .then((m) => m.listAssets().toSet());
+
+  /// A system's logo lives beside its photo: system_images/x.png ->
+  /// system_logos/x.png.
+  static String? logoFor(String? photoAsset) =>
+      photoAsset?.replaceFirst('/system_images/', '/system_logos/');
 }
 
 const Color _electricBlue = Color(0xFF7FE3FF);
@@ -206,27 +228,27 @@ class SystemCard extends StatelessWidget {
             accentBar(system.accentColors, height: 10),
             Container(
               color: const Color(0xFF1A1A1A),
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-              child: Text(
-                system.name.toUpperCase(),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Righteous',
-                  fontSize: 20,
-                  letterSpacing: 1,
-                  color: Colors.white,
-                ),
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+              child: summary.logoAsset == null
+                  ? SystemCardTitle(system.name)
+                  : SizedBox(
+                      height: SystemCardTitle.height,
+                      child: Image.asset(
+                        summary.logoAsset!,
+                        fit: BoxFit.contain,
+                        semanticLabel: system.name,
+                        errorBuilder: (_, _, _) =>
+                            SystemCardTitle(system.name),
+                      ),
+                    ),
             ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: system.imageAsset == null
+                child: summary.photoAsset == null
                     ? placeholder
                     : Image.asset(
-                        system.imageAsset!,
+                        summary.photoAsset!,
                         fit: BoxFit.contain,
                         errorBuilder: (_, _, _) => placeholder,
                       ),
@@ -244,6 +266,72 @@ class SystemCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A card's system name: one line when it fits; otherwise two lines (split
+/// at " / " when there is one, else at the most central space), shrunk only
+/// as far as needed to fit the title bar.
+class SystemCardTitle extends StatelessWidget {
+  const SystemCardTitle(this.name, {super.key});
+
+  final String name;
+
+  static const double height = 48;
+  static const TextStyle style = TextStyle(
+    fontFamily: 'Righteous',
+    fontSize: 20,
+    letterSpacing: 1,
+    height: 1.1,
+    color: Colors.white,
+  );
+
+  /// Splits [name] into two lines for a title that doesn't fit on one.
+  static String twoLines(String name) {
+    final slash = name.indexOf(' / ');
+    if (slash > 0) {
+      return '${name.substring(0, slash)} /\n${name.substring(slash + 3)}';
+    }
+    final mid = name.length / 2;
+    var best = -1;
+    for (var i = 0; i < name.length; i++) {
+      if (name[i] == ' ' &&
+          (best < 0 || (i - mid).abs() < (best - mid).abs())) {
+        best = i;
+      }
+    }
+    if (best < 0) return name;
+    return '${name.substring(0, best)}\n${name.substring(best + 1)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final upper = name.toUpperCase();
+    return SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final oneLine = TextPainter(
+            text: TextSpan(text: upper, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1,
+          )..layout();
+          final fits = oneLine.width <= constraints.maxWidth;
+          oneLine.dispose();
+          return Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                fits ? upper : twoLines(name).toUpperCase(),
+                textAlign: TextAlign.center,
+                style: style,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
