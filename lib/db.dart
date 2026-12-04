@@ -16,10 +16,7 @@ Future<Database> openAppDatabase() async {
 
 /// Opens (creating or upgrading as needed) the database at [path]. Tests pass
 /// an ffi [factory]; the app uses the default sqflite one.
-Future<Database> openAppDatabaseAt(
-  String path, {
-  DatabaseFactory? factory,
-}) {
+Future<Database> openAppDatabaseAt(String path, {DatabaseFactory? factory}) {
   final options = OpenDatabaseOptions(
     version: schemaVersion,
     onCreate: (db, version) => createSchema(db),
@@ -124,6 +121,7 @@ Future<void> relativizeMediaPaths(DatabaseExecutor db) async {
 /// by current or former name) and inserts any that are missing. Runs on
 /// every open, so app updates that add or rename systems reach existing users.
 Future<void> syncSeedSystems(DatabaseExecutor db) async {
+  await mergeSeedSystems(db);
   final existing = await db.query('systems');
   for (final seed in seedSystems) {
     final key = seed['key'] as String;
@@ -169,6 +167,50 @@ Future<void> syncSeedSystems(DatabaseExecutor db) async {
           whereArgs: [match['id']],
         );
       }
+    }
+  }
+}
+
+/// Folds systems listed in a seed's `mergedKeys` (or matching its aliases)
+/// into that seed's row: their games move over and the old rows are deleted.
+/// The first old row found is re-keyed in place if the merged system doesn't
+/// exist yet, so nothing is lost even on a first run after the update.
+Future<void> mergeSeedSystems(DatabaseExecutor db) async {
+  for (final seed in seedSystems) {
+    final merged = (seed['mergedKeys'] as List?)?.cast<String>();
+    if (merged == null) continue;
+    final key = seed['key'] as String;
+    final aliases = (seed['aliases'] as List?)?.cast<String>() ?? const [];
+    final rows = await db.query('systems');
+    Map<String, Object?>? target;
+    for (final row in rows) {
+      if (row['seed_key'] == key) target = row;
+    }
+    final old = [
+      for (final row in rows)
+        if (row != target &&
+            (merged.contains(row['seed_key']) ||
+                (row['seed_key'] == null && aliases.contains(row['name']))))
+          row,
+    ];
+    if (old.isEmpty) continue;
+    if (target == null) {
+      target = old.removeAt(0);
+      await db.update(
+        'systems',
+        {'seed_key': key, 'name': seed['name']},
+        where: 'id = ?',
+        whereArgs: [target['id']],
+      );
+    }
+    for (final row in old) {
+      await db.update(
+        'games',
+        {'system_id': target['id']},
+        where: 'system_id = ?',
+        whereArgs: [row['id']],
+      );
+      await db.delete('systems', where: 'id = ?', whereArgs: [row['id']]);
     }
   }
 }

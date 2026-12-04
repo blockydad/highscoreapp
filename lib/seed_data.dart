@@ -1,6 +1,8 @@
 /// Preset systems. `key` is a stable id that never changes, so renames and
 /// new systems reach existing installs (see `syncSeedSystems` in db.dart).
 /// `aliases` lists former names, used to match rows created before keys existed.
+/// `mergedKeys` lists former systems folded into this one: their games move
+/// here and the old rows are removed (see `syncSeedSystems`).
 const List<Map<String, Object>> seedSystems = [
   {'key': 'atari-2600', 'name': 'Atari 2600', 'accentColors': ['#6B4226'], 'screenscraperId': '26', 'imageAsset': 'assets/system_images/atari-2600.png'},
   {'key': 'intellivision', 'name': 'Mattel Intellivision', 'accentColors': ['#F5F0DC'], 'screenscraperId': '115', 'imageAsset': 'assets/system_images/intellivision.png'},
@@ -19,7 +21,7 @@ const List<Map<String, Object>> seedSystems = [
   {'key': 'c64', 'name': 'Commodore 64', 'accentColors': ['#1F2A6B'], 'screenscraperId': '66', 'imageAsset': 'assets/system_images/c64.png'},
   {'key': 'apple-ii', 'name': 'Apple II', 'accentColors': ['#4CD964'], 'screenscraperId': '86', 'imageAsset': 'assets/system_images/apple-ii.png', 'aliases': ['Apple II Computers']},
   {'key': 'zx-spectrum', 'name': 'ZX Spectrum', 'accentColors': ['#D42B2B', '#FFD400', '#40E0D0'], 'screenscraperId': '76', 'imageAsset': 'assets/system_images/zx-spectrum.png'},
-  {'key': 'ibm-pc', 'name': 'IBM PC', 'accentColors': ['#F5F5F5'], 'screenscraperId': '135', 'imageAsset': 'assets/system_images/ibm-pc.png'},
+  {'key': 'dos', 'name': 'DOS', 'accentColors': ['#C0C0C0'], 'screenscraperId': '135', 'imageAsset': 'assets/system_images/dos.png', 'aliases': ['IBM PC', 'MS-DOS'], 'mergedKeys': ['ibm-pc', 'ms-dos']},
   {'key': 'sg-1000', 'name': 'Sega SG-1000', 'accentColors': ['#2B4BD4', '#FFFFFF'], 'screenscraperId': '109', 'imageAsset': 'assets/system_images/sg-1000.png'},
   {'key': 'master-system', 'name': 'Sega Master System', 'accentColors': ['#1A1A1A', '#DC143C'], 'screenscraperId': '2', 'imageAsset': 'assets/system_images/master-system.png'},
   {'key': 'ti-99-4a', 'name': 'TI-99/4A', 'accentColors': ['#1A1A1A', '#C0C0C0'], 'screenscraperId': '205', 'imageAsset': 'assets/system_images/ti-99-4a.png'},
@@ -28,6 +30,5 @@ const List<Map<String, Object>> seedSystems = [
   {'key': 'dragon-32', 'name': 'Dragon 32', 'accentColors': ['#FFFFFF', '#FF004D', '#FFA300', '#FFEC27', '#00E436', '#29ADFF'], 'screenscraperId': '91', 'imageAsset': 'assets/system_images/dragon-32.png'},
   {'key': 'msx', 'name': 'MSX Computers', 'accentColors': ['#1A1A1A', '#808080'], 'screenscraperId': '113', 'imageAsset': 'assets/system_images/msx.png'},
   {'key': 'amiga', 'name': 'Commodore Amiga', 'accentColors': ['#E8DCC0', '#808080'], 'screenscraperId': '64', 'imageAsset': 'assets/system_images/amiga.png'},
-  {'key': 'ms-dos', 'name': 'MS-DOS', 'accentColors': ['#D42B2B', '#7B2FBE', '#FFD400'], 'screenscraperId': '135', 'imageAsset': 'assets/system_images/ms-dos.png'},
   {'key': 'arcade', 'name': 'Arcade', 'accentColors': ['#FF2E88', '#00F0FF', '#F5FF00'], 'screenscraperId': '75', 'imageAsset': 'assets/system_images/arcade.png'},
 ];
