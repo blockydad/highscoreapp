@@ -83,7 +83,7 @@ class _SplashScreenState extends State<SplashScreen>
                   children: const [
                     GameJournalLogo(),
                     SizedBox(height: 22),
-                    FractionallySizedBox(widthFactor: 0.92, child: _Slogan()),
+                    _Slogan(),
                   ],
                 ),
               ),
@@ -95,30 +95,58 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-/// "Your scores, simply logged." in the Atari 8-bit system font, scaled to
-/// sit just inside the logo's width.
+/// "Your scores, simply logged." in the Atari 8-bit system font, sized so its
+/// letters span exactly the width of "JOURNAL" in the logo above.
 class _Slogan extends StatelessWidget {
   const _Slogan();
 
   static const String text = 'Your scores, simply logged.';
 
+  // Measured from the bundled fonts (in ems, kerning applied):
+  // "JOURNAL" in Righteous advances 4.4473 and its ink runs 0.0098..4.4395;
+  // the logo is exactly as wide as that advance.
+  static const double _journalAdvance = 4.447265625;
+  static const double _journalInkLeft = 0.009765625;
+  static const double _journalInkWidth = 4.4296875;
+  // The slogan in EightBit Atari advances 27.0 and its ink runs 0.125..26.625.
+  static const double _sloganInkLeft = 0.125;
+  static const double _sloganInkWidth = 26.5;
+
   @override
   Widget build(BuildContext context) {
-    return const FittedBox(
-      child: Text(
-        text,
-        maxLines: 1,
-        softWrap: false,
-        style: TextStyle(
-          fontFamily: 'EightBitAtari',
-          fontSize: 16,
-          height: 1.0,
-          color: Color(0xF2FFFFFF),
-          shadows: [
-            Shadow(color: Color(0xCC000000), offset: Offset(0, 1.5)),
-          ],
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final logoWidth = constraints.maxWidth;
+        final em = logoWidth / _journalAdvance;
+        final fontSize = em * _journalInkWidth / _sloganInkWidth;
+        final dx = em * _journalInkLeft - fontSize * _sloganInkLeft;
+        return SizedBox(
+          width: logoWidth,
+          height: fontSize,
+          child: OverflowBox(
+            minWidth: 0,
+            maxWidth: double.infinity,
+            alignment: Alignment.centerLeft,
+            child: Transform.translate(
+              offset: Offset(dx, 0),
+              child: Text(
+                text,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontFamily: 'EightBitAtari',
+                  fontSize: fontSize,
+                  height: 1.0,
+                  color: const Color(0xF2FFFFFF),
+                  shadows: const [
+                    Shadow(color: Color(0xCC000000), offset: Offset(0, 1.5)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
