@@ -22,6 +22,43 @@ class AppRepository {
     return rows.isEmpty ? null : RetroSystem.fromMap(rows.first);
   }
 
+  /// Number of games on each system that has any.
+  Future<Map<int, int>> gamesPerSystem() async {
+    final rows = await _db.rawQuery(
+      'SELECT system_id, COUNT(*) AS n FROM games GROUP BY system_id',
+    );
+    return {for (final r in rows) r['system_id'] as int: r['n'] as int};
+  }
+
+  Future<int> gameCount() async {
+    final rows = await _db.rawQuery('SELECT COUNT(*) AS n FROM games');
+    return rows.first['n'] as int;
+  }
+
+  /// Sets (or with null, clears) a system's custom logo.
+  Future<void> setSystemLogo(int systemId, String? path) {
+    return _db.update(
+      'systems',
+      {'custom_logo_path': path},
+      where: 'id = ?',
+      whereArgs: [systemId],
+    );
+  }
+
+  /// Every score, with its game and system, oldest first (for stats).
+  Future<List<ScoreEntry>> getAllScores() async {
+    final rows = await _db.rawQuery('''
+      SELECT s.id, s.game_id, s.score, s.mode_id, s.difficulty_id,
+             s.achieved_on, s.screenshot_path, s.created_at,
+             m.label AS mode_label, d.label AS difficulty_label
+      FROM high_scores s
+      LEFT JOIN game_modes m ON m.id = s.mode_id
+      LEFT JOIN game_difficulties d ON d.id = s.difficulty_id
+      ORDER BY s.achieved_on, s.id
+    ''');
+    return rows.map(ScoreEntry.fromMap).toList();
+  }
+
   Future<int> addGame({
     required int systemId,
     required String name,
@@ -181,9 +218,15 @@ class AppRepository {
       columns: ['screenshot_path'],
       where: 'screenshot_path IS NOT NULL',
     );
+    final logos = await _db.query(
+      'systems',
+      columns: ['custom_logo_path'],
+      where: 'custom_logo_path IS NOT NULL',
+    );
     for (final v in [
       ...games.map((r) => r['box_art_path']),
       ...scores.map((r) => r['screenshot_path']),
+      ...logos.map((r) => r['custom_logo_path']),
     ]) {
       final rel = MediaPaths.toRelative(v as String?);
       if (rel != null) paths.add(rel);
@@ -267,14 +310,26 @@ class AppRepository {
         return null;
       }
 
+      // Custom logos come from the backup: cleared first, so a restore
+      // matches the backup exactly.
+      await txn.update('systems', {'custom_logo_path': null});
       final systemIdMap = <Object?, int>{};
       for (final sys in rows('systems')) {
+        final logo = MediaPaths.toRelative(sys['custom_logo_path'] as String?);
         var localId = findLocal(sys);
         if (localId == null) {
           final insert = Map<String, Object?>.from(sys)..remove('id');
           insert.putIfAbsent('accent_colors', () => '["#808080"]');
           insert.putIfAbsent('screenscraper_id', () => '');
+          insert['custom_logo_path'] = logo;
           localId = await txn.insert('systems', insert);
+        } else if (logo != null) {
+          await txn.update(
+            'systems',
+            {'custom_logo_path': logo},
+            where: 'id = ?',
+            whereArgs: [localId],
+          );
         }
         systemIdMap[sys['id']] = localId;
       }

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:highscoreapp/models.dart';
 import 'package:highscoreapp/repository.dart';
 import 'package:highscoreapp/services/entitlement_service.dart';
+import 'package:highscoreapp/services/prefs.dart';
 import 'package:highscoreapp/services/screenscraper_service.dart';
 import 'package:highscoreapp/services/storage_service.dart';
 import 'package:highscoreapp/store.dart';
@@ -16,6 +17,9 @@ class _FakeDb implements Database {
 
 class _FakeRepo extends AppRepository {
   _FakeRepo() : super(_FakeDb());
+
+  @override
+  Future<Map<int, int>> gamesPerSystem() async => const {};
 
   @override
   Future<List<RetroSystem>> getSystems() async => [
@@ -51,7 +55,7 @@ void main() {
       repo: _FakeRepo(),
       storage: StorageService(),
       screenscraper: ScreenscraperService(),
-      entitlements: EntitlementService(),
+      entitlements: EntitlementService(backend: BetaTestStore(MemoryPrefs())),
     );
     await tester.pumpWidget(
       MaterialApp(

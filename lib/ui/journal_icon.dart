@@ -158,5 +158,11 @@ class _BackToJournalRow extends StatelessWidget {
   }
 }
 
-/// Bottom padding for scrolling content so its last item can clear the row.
-const double backToJournalClearance = 96;
+/// Bottom padding for scrolling content so its last item can clear the row
+/// (the button's height and margin) when scrolled to the end.
+const double backToJournalClearance = 112;
+
+/// [backToJournalClearance] plus the phone's navigation bar, which the
+/// floating row sits above.
+double backToJournalPadding(BuildContext context) =>
+    backToJournalClearance + MediaQuery.viewPaddingOf(context).bottom;

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../models.dart';
 import '../services/media_paths.dart';
 import '../store.dart';
+import 'premium.dart';
 
 class AddScoreSheet extends StatefulWidget {
   const AddScoreSheet({super.key, required this.store, required this.game});
@@ -33,15 +34,12 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
     super.dispose();
   }
 
-  void _premiumSnack() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Attaching screenshots requires a premium subscription.')),
-    );
-  }
-
   Future<void> _pickScreenshot(ImageSource source) async {
-    if (!widget.store.isPremium) {
-      _premiumSnack();
+    if (!await requirePremium(
+      context,
+      widget.store,
+      PremiumFeature.screenshots,
+    )) {
       return;
     }
     final x = await ImagePicker().pickImage(source: source, imageQuality: 85);
@@ -162,7 +160,9 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _pickScreenshot(ImageSource.camera),
-                    icon: const Icon(Icons.camera_alt),
+                    icon: Icon(
+                      widget.store.isPremium ? Icons.camera_alt : Icons.lock,
+                    ),
                     label: const Text('Screenshot'),
                   ),
                 ),
@@ -170,7 +170,9 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _pickScreenshot(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library),
+                    icon: Icon(
+                      widget.store.isPremium ? Icons.photo_library : Icons.lock,
+                    ),
                     label: const Text('From photos'),
                   ),
                 ),

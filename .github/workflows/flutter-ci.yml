@@ -32,7 +32,16 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/highscore-release.jks"
           echo "HIGHSCORE_KEYSTORE_PATH=$RUNNER_TEMP/highscore-release.jks" >> "$GITHUB_ENV"
       # The build number rises with every CI run so each APK is a newer version.
-      - run: flutter build apk --release --split-per-abi --build-number=${{ github.run_number }}
+      # Optional secrets: RC_ANDROID_API_KEY switches the app from the beta test
+      # store to real Google Play billing (RevenueCat); SS_* turn on ScreenScraper
+      # box art. Left unset, they build as empty and the app uses its fallbacks.
+      - run: >-
+          flutter build apk --release --split-per-abi --build-number=${{ github.run_number }}
+          --dart-define=RC_ANDROID_API_KEY=${{ secrets.RC_ANDROID_API_KEY }}
+          --dart-define=SS_DEVID=${{ secrets.SS_DEVID }}
+          --dart-define=SS_DEVPASSWORD=${{ secrets.SS_DEVPASSWORD }}
+          --dart-define=SS_USER=${{ secrets.SS_USER }}
+          --dart-define=SS_PASSWORD=${{ secrets.SS_PASSWORD }}
         env:
           HIGHSCORE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - name: Check the APK is signed with the permanent key
