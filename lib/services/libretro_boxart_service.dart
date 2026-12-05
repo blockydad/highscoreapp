@@ -132,18 +132,23 @@ class LibretroBoxArtService {
     final q = normalize(query);
     if (q.isEmpty) return null;
     final exact = <String>[];
+    final main = <String>[];
     final prefix = <String>[];
     for (final f in files) {
       final n = normalize(f);
       if (n == q) {
         exact.add(f);
       } else if (n.startsWith(q)) {
-        prefix.add(f);
+        // "Pitfall!" should find "Pitfall! - Pitfall Harry's Jungle
+        // Adventure" before "Pitfall II - Lost Caverns".
+        final base = f.split(RegExp(r' - |: ')).first;
+        (normalize(base) == q ? main : prefix).add(f);
       }
     }
-    int penalty(String f) =>
-        RegExp(r'\((Proto|Beta|Demo|Hack|Pirate|Unl|Sample)', caseSensitive: false)
-                .hasMatch(f)
+    int penalty(String f) => RegExp(
+          r'\((Proto|Beta|Demo|Hack|Pirate|Unl|Sample)|\[(h|b|a|t|f|o)[\] \d]',
+          caseSensitive: false,
+        ).hasMatch(f)
             ? 1
             : 0;
     int compare(String a, String b) {
@@ -156,7 +161,11 @@ class LibretroBoxArtService {
       return a.length.compareTo(b.length);
     }
 
-    final pool = exact.isNotEmpty ? exact : prefix;
+    final pool = exact.isNotEmpty
+        ? exact
+        : main.isNotEmpty
+            ? main
+            : prefix;
     if (pool.isEmpty) return null;
     pool.sort(compare);
     return pool.first;
