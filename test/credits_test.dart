@@ -7,11 +7,18 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: CreditsScreen()));
     expect(find.text('Credits'), findsOneWidget);
-    expect(find.text('Intellivision photo'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Trademarks'), 300);
-    expect(find.text('Righteous font'), findsOneWidget);
-    expect(find.text('EightBit Atari font'), findsOneWidget);
-    expect(find.text(trademarkNotice), findsOneWidget);
+    // The list builds lazily, so scroll each entry into view before checking.
+    for (final text in [
+      'Amiga 600 photo',
+      'Intellivision photo',
+      'ZX Spectrum photo',
+      'Righteous font',
+      'EightBit Atari font',
+      trademarkNotice,
+    ]) {
+      await tester.scrollUntilVisible(find.text(text), 200);
+      expect(find.text(text), findsOneWidget);
+    }
   });
 
   test('every CC BY-SA photo credit names Wikimedia Commons and the edits', () {
