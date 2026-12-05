@@ -74,7 +74,7 @@ const List<Credit> fontCredits = [
 ];
 
 const String trademarkNotice =
-    'Game Journal is an independent app. It is not affiliated with, endorsed '
+    'Attract Mode is an independent app. It is not affiliated with, endorsed '
     'by or sponsored by any of the companies whose systems appear in it. All '
     'product names, logos and brands are the property of their respective '
     'owners and are used only to identify the systems your scores belong to.';
@@ -119,7 +119,7 @@ class CreditsScreen extends StatelessWidget {
           const ListTile(
             dense: true,
             title: Text('Woodgrain texture, app icon and logo'),
-            subtitle: Text('Original art made for Game Journal'),
+            subtitle: Text('Original art made for Attract Mode'),
           ),
           header('Trademarks'),
           const Padding(
@@ -132,7 +132,7 @@ class CreditsScreen extends StatelessWidget {
             title: const Text('Open-source licenses'),
             onTap: () => showLicensePage(
               context: context,
-              applicationName: 'Game Journal',
+              applicationName: 'Attract Mode',
             ),
           ),
         ],

@@ -59,6 +59,19 @@ class SystemCarousel extends StatefulWidget {
   final List<SystemSummary> systems;
   final ValueChanged<SystemSummary> onOpen;
 
+  /// Height of the centred card in a carousel [height] tall.
+  static double cardHeightFor(double height) => math.min(height * 0.62, 440.0);
+
+  /// Gap from the card to the page indicator, and the indicator's fixed
+  /// height (room for the dots or the "3 / 24" counter).
+  static const double _dotsGap = 20;
+  static const double _dotsHeight = 18;
+
+  /// Distance from the top of a carousel [height] tall to the top of its
+  /// cards (the card, gap and dots are centred vertically).
+  static double cardTopFor(double height) =>
+      (height - cardHeightFor(height) - _dotsGap - _dotsHeight) / 2;
+
   @override
   State<SystemCarousel> createState() => _SystemCarouselState();
 }
@@ -98,7 +111,7 @@ class _SystemCarouselState extends State<SystemCarousel> {
     final n = widget.systems.length;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardHeight = math.min(constraints.maxHeight * 0.62, 440.0);
+        final cardHeight = SystemCarousel.cardHeightFor(constraints.maxHeight);
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -151,8 +164,11 @@ class _SystemCarouselState extends State<SystemCarousel> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            _PageIndicator(count: n, active: _page),
+            const SizedBox(height: SystemCarousel._dotsGap),
+            SizedBox(
+              height: SystemCarousel._dotsHeight,
+              child: Center(child: _PageIndicator(count: n, active: _page)),
+            ),
           ],
         );
       },

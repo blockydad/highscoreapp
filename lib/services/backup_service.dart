@@ -51,7 +51,7 @@ class BackupService {
     final archive = ZipDecoder().decodeBytes(bytes);
     final dataFile = archive.findFile(dataEntry);
     if (dataFile == null) {
-      throw const FormatException('Not a Game Journal backup (no backup.json)');
+      throw const FormatException('Not an Attract Mode backup (no backup.json)');
     }
     final data =
         jsonDecode(utf8.decode(dataFile.content)) as Map<String, Object?>;
