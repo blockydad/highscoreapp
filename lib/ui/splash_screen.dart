@@ -82,7 +82,6 @@ class _SplashScreenState extends State<SplashScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: const [
                     GameJournalLogo(),
-                    SizedBox(height: 22),
                     _Slogan(),
                   ],
                 ),
@@ -96,50 +95,78 @@ class _SplashScreenState extends State<SplashScreen>
 }
 
 /// "Your scores, simply logged." in the Atari 8-bit system font, sized so its
-/// letters span exactly the width of "JOURNAL" in the logo above.
+/// letters span exactly the width of "JOURNAL" in the logo above, and tucked
+/// up under it with the same gap that separates GAME from JOURNAL.
 class _Slogan extends StatelessWidget {
   const _Slogan();
 
-  static const String text = 'Your scores, simply logged.';
+  static const List<String> words = ['Your', 'scores,', 'simply', 'logged.'];
 
-  // Measured from the bundled fonts (in ems, kerning applied):
-  // "JOURNAL" in Righteous advances 4.4473 and its ink runs 0.0098..4.4395;
-  // the logo is exactly as wide as that advance.
-  static const double _journalAdvance = 4.447265625;
-  static const double _journalInkLeft = 0.009765625;
-  static const double _journalInkWidth = 4.4296875;
-  // The slogan in EightBit Atari advances 27.0 and its ink runs 0.125..26.625.
-  static const double _sloganInkLeft = 0.125;
-  static const double _sloganInkWidth = 26.5;
+  // Righteous, in logo units (the logo is laid out at font size 100, so its
+  // natural width is the advance of "JOURNAL", 444.73 units):
+  static const double _logoWidth = 444.7265625;
+  static const double _journalInkLeft = 0.9765625;
+  static const double _journalInkWidth = 442.96875;
+  // JOURNAL's baseline sits at 163.32 and the logo box ends at 184. GAME's
+  // baseline to JOURNAL's cap top is 14.0 units; the slogan's caps start the
+  // same distance below JOURNAL's baseline.
+  static const double _logoHeight = 184;
+  static const double _sloganCapTop = 163.32 + 14.0;
+
+  // EightBit Atari is an 8x8 monospace pixel font (1 em = 8 pixels). Letters
+  // keep 1 pixel blank either side; the Y starts 1 pixel in and the final
+  // period leaves 3 pixels after it. Caps start 1 pixel below the top of a
+  // height-1.0 line box.
+  static const double _wordGapEm = 0.5;
+  static const double _firstInkEm = 0.125;
+  static const double _lastTrailEm = 0.375;
+  static const double _capTopEm = 0.125;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final logoWidth = constraints.maxWidth;
-        final em = logoWidth / _journalAdvance;
-        final fontSize = em * _journalInkWidth / _sloganInkWidth;
-        final dx = em * _journalInkLeft - fontSize * _sloganInkLeft;
-        return SizedBox(
-          width: logoWidth,
-          height: fontSize,
-          child: OverflowBox(
-            minWidth: 0,
-            maxWidth: double.infinity,
-            alignment: Alignment.centerLeft,
-            child: Transform.translate(
-              offset: Offset(dx, 0),
-              child: Text(
-                text,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontFamily: 'EightBitAtari',
-                  fontSize: fontSize,
-                  height: 1.0,
-                  color: const Color(0xF2FFFFFF),
-                  shadows: const [
-                    Shadow(color: Color(0xCC000000), offset: Offset(0, 1.5)),
+        final width = constraints.maxWidth;
+        final unit = width / _logoWidth;
+        final chars = words.fold<int>(0, (n, w) => n + w.length);
+        final spanEm = chars +
+            _wordGapEm * (words.length - 1) -
+            _firstInkEm -
+            _lastTrailEm;
+        final fontSize = _journalInkWidth * unit / spanEm;
+        final dx = _journalInkLeft * unit - _firstInkEm * fontSize;
+        final dy = (_sloganCapTop - _logoHeight) * unit - _capTopEm * fontSize;
+        final style = TextStyle(
+          fontFamily: 'EightBitAtari',
+          fontSize: fontSize,
+          height: 1.0,
+          color: const Color(0xF2FFFFFF),
+          shadows: const [
+            Shadow(color: Color(0xCC000000), offset: Offset(0, 1.5)),
+          ],
+        );
+        return Semantics(
+          label: words.join(' '),
+          excludeSemantics: true,
+          child: SizedBox(
+            width: width,
+            height: fontSize,
+            // Unbounded so neither the row nor the descenders get clipped.
+            child: OverflowBox(
+              minWidth: 0,
+              maxWidth: double.infinity,
+              minHeight: 0,
+              maxHeight: double.infinity,
+              alignment: Alignment.topLeft,
+              child: Transform.translate(
+                offset: Offset(dx, dy),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < words.length; i++) ...[
+                      if (i > 0) SizedBox(width: _wordGapEm * fontSize),
+                      Text(words[i], maxLines: 1, softWrap: false, style: style),
+                    ],
                   ],
                 ),
               ),
