@@ -1,6 +1,6 @@
 """Prepares a system's photo and logo for the carousel cards.
 
-  python3 -I design/system-art/prepare.py KEY PHOTO.png LOGO.png
+  python3 -I design/system-art/prepare.py KEY PHOTO.png LOGO.png [--glow]
 
 Writes assets/system_images/KEY.png (trimmed, at most 900px) and
 assets/system_logos/KEY.png (trimmed, at most 800px). Cards are black, so a dark logo
@@ -11,11 +11,29 @@ background has the white turned into transparency ("color to alpha"), which
 keeps soft edges and gradients intact. Art on a solid black background (as
 AI image tools produce for glowing neon art) has the black turned into
 transparency the same way, so glows fade out smoothly over the black cards.
+
+--glow adds a soft cream rim light behind the photo, for consoles that are
+mostly black and would otherwise vanish into the black card.
 """
 import sys
-from PIL import Image
+from PIL import Image, ImageFilter
 
 key, photo, logo = sys.argv[1:4]
+glow = '--glow' in sys.argv[4:]
+
+
+def add_glow(im):
+    """Puts a soft cream halo, shaped like the photo, behind it."""
+    pad = max(im.size) // 20
+    canvas = Image.new('RGBA', (im.width + 2 * pad, im.height + 2 * pad))
+    canvas.paste(im, (pad, pad))
+    alpha = canvas.getchannel('A').point(lambda a: 255 if a > 40 else 0)
+    alpha = alpha.filter(ImageFilter.MaxFilter(5))
+    alpha = alpha.filter(ImageFilter.GaussianBlur(pad / 2.5))
+    alpha = alpha.point(lambda a: round(a * 0.55))
+    halo = Image.new('RGBA', canvas.size, (245, 240, 220, 0))
+    halo.putalpha(alpha)
+    return Image.alpha_composite(halo, canvas)
 
 def black_to_alpha(im):
     out = []
@@ -42,6 +60,9 @@ if on_black(ph):
     ph = black_to_alpha(ph)
     print(f'{key}: photo black background removed')
 ph = ph.crop(ph.getbbox())
+if glow:
+    ph = add_glow(ph)
+    print(f'{key}: rim glow added')
 ph.thumbnail((900, 900), Image.LANCZOS)
 ph.save(f'assets/system_images/{key}.png', optimize=True)
 

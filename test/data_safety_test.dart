@@ -28,18 +28,30 @@ Future<void> createLegacyDb(String path, int version) async {
           id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE,
           accent_colors TEXT NOT NULL, screenscraper_id TEXT NOT NULL
           ${version >= 2 ? ', image_asset TEXT' : ''})''');
-        await db.execute('''CREATE TABLE games (id INTEGER PRIMARY KEY AUTOINCREMENT,
+        await db.execute(
+          '''CREATE TABLE games (id INTEGER PRIMARY KEY AUTOINCREMENT,
           system_id INTEGER NOT NULL, name TEXT NOT NULL, box_art_path TEXT,
-          created_at TEXT NOT NULL)''');
-        await db.execute('''CREATE TABLE game_modes (id INTEGER PRIMARY KEY AUTOINCREMENT,
-          game_id INTEGER NOT NULL, label TEXT NOT NULL, UNIQUE (game_id, label))''');
-        await db.execute('''CREATE TABLE game_difficulties (id INTEGER PRIMARY KEY AUTOINCREMENT,
-          game_id INTEGER NOT NULL, label TEXT NOT NULL, UNIQUE (game_id, label))''');
-        await db.execute('''CREATE TABLE high_scores (id INTEGER PRIMARY KEY AUTOINCREMENT,
+          created_at TEXT NOT NULL)''',
+        );
+        await db.execute(
+          '''CREATE TABLE game_modes (id INTEGER PRIMARY KEY AUTOINCREMENT,
+          game_id INTEGER NOT NULL, label TEXT NOT NULL, UNIQUE (game_id, label))''',
+        );
+        await db.execute(
+          '''CREATE TABLE game_difficulties (id INTEGER PRIMARY KEY AUTOINCREMENT,
+          game_id INTEGER NOT NULL, label TEXT NOT NULL, UNIQUE (game_id, label))''',
+        );
+        await db.execute(
+          '''CREATE TABLE high_scores (id INTEGER PRIMARY KEY AUTOINCREMENT,
           game_id INTEGER NOT NULL, score INTEGER NOT NULL, mode_id INTEGER,
           difficulty_id INTEGER, achieved_on TEXT NOT NULL, screenshot_path TEXT,
-          created_at TEXT NOT NULL)''');
-        for (final name in ['Atari 2600', 'Apple II Computers', 'Acorn Computers']) {
+          created_at TEXT NOT NULL)''',
+        );
+        for (final name in [
+          'Atari 2600',
+          'Apple II Computers',
+          'Acorn Computers',
+        ]) {
           await db.insert('systems', {
             'name': name,
             'accent_colors': '["#000000"]',
@@ -113,7 +125,10 @@ void main() {
       var db = await openFresh('reopen.db');
       await db.close();
       db = await openFresh('reopen.db');
-      expect(await AppRepository(db).getSystems(), hasLength(seedSystems.length));
+      expect(
+        await AppRepository(db).getSystems(),
+        hasLength(seedSystems.length),
+      );
       await db.close();
     });
 
@@ -128,7 +143,10 @@ void main() {
         final systems = await repo.getSystems();
         expect(systems.length, seedSystems.length);
         final names = systems.map((s) => s.name).toSet();
-        expect(names, containsAll(['Apple II', 'BBC Micro (Acorn)', 'Arcade', 'MS-DOS']));
+        expect(
+          names,
+          containsAll(['Apple II', 'BBC Micro (Acorn)', 'Arcade', 'DOS']),
+        );
         expect(names, isNot(contains('Apple II Computers')));
         expect(names, isNot(contains('Acorn Computers')));
 
@@ -136,8 +154,10 @@ void main() {
         final game = (await repo.getGames()).single;
         expect((await repo.getSystem(game.systemId))!.name, 'Apple II');
         expect(game.boxArtPath, 'boxart/1.jpg');
-        expect((await repo.getScores(game.id)).single.screenshotPath,
-            'screenshots/2.jpg');
+        expect(
+          (await repo.getScores(game.id)).single.screenshotPath,
+          'screenshots/2.jpg',
+        );
         await db.close();
       });
     }
@@ -194,53 +214,201 @@ void main() {
       expect(MediaPaths.existingFile(score.screenshotPath), isNotNull);
     });
 
-    test('importing an old backup keeps newer systems and maps renamed ones',
-        () async {
-      final repo = AppRepository(await openFresh('c.db'));
-      // A v1 JSON backup from the alpha: old system names and ids, absolute paths.
-      final legacy = {
-        'version': 1,
-        'systems': [
-          {'id': 7, 'name': 'Apple II Computers', 'accent_colors': '["#000000"]', 'screenscraper_id': '86'},
-          {'id': 9, 'name': 'My Homebrew Console', 'accent_colors': '["#123456"]', 'screenscraper_id': '0'},
-        ],
-        'games': [
-          {'id': 1, 'system_id': 7, 'name': 'Choplifter', 'box_art_path': '/old/Documents/boxart/c.jpg', 'created_at': 'x'},
-          {'id': 2, 'system_id': 9, 'name': 'Homebrew Game', 'box_art_path': null, 'created_at': 'x'},
-        ],
-        'game_modes': [],
-        'game_difficulties': [],
-        'high_scores': [
-          {'id': 1, 'game_id': 1, 'score': 500, 'mode_id': null, 'difficulty_id': null, 'achieved_on': '2026-11-30', 'screenshot_path': null, 'created_at': 'x'},
-        ],
-      };
-      final file = File(p.join(tmp.path, 'old.json'))
-        ..writeAsStringSync(jsonEncode(legacy));
-      await BackupService(repo).importFrom(file.path);
+    test(
+      'importing an old backup keeps newer systems and maps renamed ones',
+      () async {
+        final repo = AppRepository(await openFresh('c.db'));
+        // A v1 JSON backup from the alpha: old system names and ids, absolute paths.
+        final legacy = {
+          'version': 1,
+          'systems': [
+            {
+              'id': 7,
+              'name': 'Apple II Computers',
+              'accent_colors': '["#000000"]',
+              'screenscraper_id': '86',
+            },
+            {
+              'id': 9,
+              'name': 'My Homebrew Console',
+              'accent_colors': '["#123456"]',
+              'screenscraper_id': '0',
+            },
+          ],
+          'games': [
+            {
+              'id': 1,
+              'system_id': 7,
+              'name': 'Choplifter',
+              'box_art_path': '/old/Documents/boxart/c.jpg',
+              'created_at': 'x',
+            },
+            {
+              'id': 2,
+              'system_id': 9,
+              'name': 'Homebrew Game',
+              'box_art_path': null,
+              'created_at': 'x',
+            },
+          ],
+          'game_modes': [],
+          'game_difficulties': [],
+          'high_scores': [
+            {
+              'id': 1,
+              'game_id': 1,
+              'score': 500,
+              'mode_id': null,
+              'difficulty_id': null,
+              'achieved_on': '2026-11-30',
+              'screenshot_path': null,
+              'created_at': 'x',
+            },
+          ],
+        };
+        final file = File(p.join(tmp.path, 'old.json'))
+          ..writeAsStringSync(jsonEncode(legacy));
+        await BackupService(repo).importFrom(file.path);
 
-      final systems = await repo.getSystems();
-      expect(systems.length, seedSystems.length + 1);
-      expect(systems.map((s) => s.name), containsAll(['Arcade', 'My Homebrew Console']));
-      final games = await repo.getGames();
-      final chop = games.singleWhere((g) => g.name == 'Choplifter');
-      expect((await repo.getSystem(chop.systemId))!.name, 'Apple II');
-      expect(chop.boxArtPath, 'boxart/c.jpg');
-      final home = games.singleWhere((g) => g.name == 'Homebrew Game');
-      expect((await repo.getSystem(home.systemId))!.name, 'My Homebrew Console');
-      expect((await repo.getScores(chop.id)).single.score, 500);
-    });
+        final systems = await repo.getSystems();
+        expect(systems.length, seedSystems.length + 1);
+        expect(
+          systems.map((s) => s.name),
+          containsAll(['Arcade', 'My Homebrew Console']),
+        );
+        final games = await repo.getGames();
+        final chop = games.singleWhere((g) => g.name == 'Choplifter');
+        expect((await repo.getSystem(chop.systemId))!.name, 'Apple II');
+        expect(chop.boxArtPath, 'boxart/c.jpg');
+        final home = games.singleWhere((g) => g.name == 'Homebrew Game');
+        expect(
+          (await repo.getSystem(home.systemId))!.name,
+          'My Homebrew Console',
+        );
+        expect((await repo.getScores(chop.id)).single.score, 500);
+      },
+    );
 
     test('zip entries outside the media folders are ignored', () async {
       final repo = AppRepository(await openFresh('d.db'));
       final data = await repo.exportBackup();
       final archive = Archive()
-        ..addFile(ArchiveFile.bytes('backup.json', utf8.encode(jsonEncode(data))))
+        ..addFile(
+          ArchiveFile.bytes('backup.json', utf8.encode(jsonEncode(data))),
+        )
         ..addFile(ArchiveFile.bytes('../evil.txt', [1]))
         ..addFile(ArchiveFile.bytes('boxart/../../evil2.txt', [1]));
       final zip = File(p.join(tmp.path, 'evil.zip'))
         ..writeAsBytesSync(ZipEncoder().encodeBytes(archive));
       expect(await BackupService(repo).importFrom(zip.path), 0);
       expect(File(p.join(tmp.path, 'evil.txt')).existsSync(), isFalse);
+    });
+
+    test(
+      'IBM PC and MS-DOS fold into DOS on update, keeping every game',
+      () async {
+        final path = p.join(tmp.path, 'dos.db');
+        var db = await openAppDatabaseAt(path, factory: factory);
+        // Make it look like a build from before the merge.
+        await db.delete('systems', where: 'seed_key = ?', whereArgs: ['dos']);
+        final ibm = await db.insert('systems', {
+          'name': 'IBM PC',
+          'accent_colors': '["#F5F5F5"]',
+          'screenscraper_id': '135',
+          'seed_key': 'ibm-pc',
+        });
+        final msdos = await db.insert('systems', {
+          'name': 'MS-DOS',
+          'accent_colors': '["#D42B2B"]',
+          'screenscraper_id': '135',
+          'seed_key': 'ms-dos',
+        });
+        for (final (sys, name) in [
+          (ibm, 'Alley Cat'),
+          (msdos, 'Commander Keen'),
+        ]) {
+          final g = await db.insert('games', {
+            'system_id': sys,
+            'name': name,
+            'created_at': 'x',
+          });
+          await db.insert('high_scores', {
+            'game_id': g,
+            'score': 100,
+            'achieved_on': '2026-12-04',
+            'created_at': 'x',
+          });
+        }
+        await db.close();
+
+        db = await openAppDatabaseAt(path, factory: factory);
+        final repo = AppRepository(db);
+        final systems = await repo.getSystems();
+        expect(systems.length, seedSystems.length);
+        expect(systems.map((s) => s.name), isNot(contains('IBM PC')));
+        expect(systems.map((s) => s.name), isNot(contains('MS-DOS')));
+        final dos = systems.singleWhere((s) => s.name == 'DOS');
+        final games = await repo.getGames();
+        expect(
+          games.map((g) => g.name),
+          containsAll(['Alley Cat', 'Commander Keen']),
+        );
+        for (final g in games) {
+          expect(g.systemId, dos.id);
+          expect((await repo.getScores(g.id)).single.score, 100);
+        }
+      },
+    );
+
+    test('a backup made before the DOS merge restores into DOS', () async {
+      final repo = AppRepository(await openFresh('e.db'));
+      final backup = {
+        'version': 2,
+        'systems': [
+          {
+            'id': 21,
+            'name': 'IBM PC',
+            'accent_colors': '["#F5F5F5"]',
+            'screenscraper_id': '135',
+            'seed_key': 'ibm-pc',
+          },
+          {
+            'id': 30,
+            'name': 'MS-DOS',
+            'accent_colors': '["#D42B2B"]',
+            'screenscraper_id': '135',
+            'seed_key': 'ms-dos',
+          },
+        ],
+        'games': [
+          {
+            'id': 1,
+            'system_id': 21,
+            'name': 'Alley Cat',
+            'box_art_path': null,
+            'created_at': 'x',
+          },
+          {
+            'id': 2,
+            'system_id': 30,
+            'name': 'Doom',
+            'box_art_path': null,
+            'created_at': 'x',
+          },
+        ],
+        'game_modes': [],
+        'game_difficulties': [],
+        'high_scores': [],
+      };
+      final file = File(p.join(tmp.path, 'dos.json'))
+        ..writeAsStringSync(jsonEncode(backup));
+      await BackupService(repo).importFrom(file.path);
+      final systems = await repo.getSystems();
+      expect(systems.length, seedSystems.length);
+      final dos = systems.singleWhere((s) => s.name == 'DOS');
+      final games = await repo.getGames();
+      expect(games.length, 2);
+      expect(games.every((g) => g.systemId == dos.id), isTrue);
     });
   });
 }

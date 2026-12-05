@@ -71,7 +71,11 @@ class AppRepository {
   Future<void> deleteGame(int gameId) async {
     await _db.delete('high_scores', where: 'game_id = ?', whereArgs: [gameId]);
     await _db.delete('game_modes', where: 'game_id = ?', whereArgs: [gameId]);
-    await _db.delete('game_difficulties', where: 'game_id = ?', whereArgs: [gameId]);
+    await _db.delete(
+      'game_difficulties',
+      where: 'game_id = ?',
+      whereArgs: [gameId],
+    );
     await _db.delete('games', where: 'id = ?', whereArgs: [gameId]);
   }
 
@@ -135,7 +139,8 @@ class AppRepository {
   }
 
   Future<List<ScoreEntry>> getScores(int gameId) async {
-    final rows = await _db.rawQuery('''
+    final rows = await _db.rawQuery(
+      '''
       SELECT s.id, s.game_id, s.score, s.mode_id, s.difficulty_id,
              s.achieved_on, s.screenshot_path, s.created_at,
              m.label AS mode_label, d.label AS difficulty_label
@@ -144,7 +149,9 @@ class AppRepository {
       LEFT JOIN game_difficulties d ON d.id = s.difficulty_id
       WHERE s.game_id = ?
       ORDER BY s.score DESC, s.achieved_on DESC, s.id DESC
-    ''', [gameId]);
+    ''',
+      [gameId],
+    );
     return rows.map(ScoreEntry.fromMap).toList();
   }
 
@@ -228,6 +235,15 @@ class AppRepository {
         final key = sys['seed_key'] as String?;
         final name = sys['name'] as String?;
         String? seedKey = key;
+        if (seedKey != null) {
+          for (final seed in seedSystems) {
+            final merged = (seed['mergedKeys'] as List?) ?? const [];
+            if (merged.contains(seedKey)) {
+              seedKey = seed['key'] as String;
+              break;
+            }
+          }
+        }
         if (seedKey == null && name != null) {
           for (final seed in seedSystems) {
             final names = {
