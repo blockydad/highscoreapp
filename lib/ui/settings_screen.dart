@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/backup_service.dart';
 import '../store.dart';
+import 'credits_screen.dart';
 import 'journal_icon.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -204,6 +205,14 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => _importBackup(context),
             ),
             const Divider(),
+            ListTile(
+              leading: const Icon(Icons.favorite_outline),
+              title: const Text('Credits'),
+              subtitle: const Text('Photo credits, fonts and trademarks.'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const CreditsScreen()),
+              ),
+            ),
             const ListTile(
               leading: Icon(Icons.info_outline),
               title: Text('About'),
