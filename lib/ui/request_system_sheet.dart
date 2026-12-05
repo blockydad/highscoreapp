@@ -109,7 +109,7 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
                   labelText: 'System *',
-                  hintText: 'e.g. Sega Genesis, Atari Lynx',
+                  hintText: 'e.g. Sega Genesis, Neo Geo Pocket',
                   border: OutlineInputBorder(),
                 ),
               ),

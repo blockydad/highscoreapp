@@ -24,6 +24,7 @@ import 'package:highscoreapp/ui/premium.dart';
 import 'package:highscoreapp/ui/request_system_sheet.dart';
 import 'package:highscoreapp/ui/settings_screen.dart';
 import 'package:highscoreapp/ui/share_card.dart';
+import 'package:highscoreapp/ui/system_games_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -85,6 +86,18 @@ void main() {
       await g('atari-2600', 'River Raid', 'RiverRaidUSA');
       await g('atari-2600', "Yars' Revenge", 'YarsRevengeUSA');
       await g('atari-2600', 'Pitfall!', 'PitfallPitfallHarrysJungleAdventureUSA');
+      if (variant == 'gb') {
+        await g('game-boy', 'Tetris');
+        return;
+      }
+      if (variant == 'lynx') {
+        await g('atari-lynx', 'California Games');
+        return;
+      }
+      if (variant == 'tg') {
+        await g('turbografx-16', 'Bonk\'s Adventure');
+        return;
+      }
       if (variant == 'a') {
         await g('c64', 'Impossible Mission');
         await g('nes', 'Contra');
@@ -121,6 +134,7 @@ void main() {
     await e.init();
     if (premium) await e.purchasePremium();
     return AppStore(
+      prefs: prefs,
       repo: repo,
       storage: StorageService(),
       screenscraper: ScreenscraperService(),
@@ -187,6 +201,62 @@ void main() {
     await tester.pumpWidget(app(LibraryScreen(store: s!)));
     await shot(tester, '2-home-custom-logo');
     await tester.runAsync(() => repo.setSystemLogo(ids['atari-2600']!, null));
+  });
+
+  testWidgets('game boy card', (tester) async {
+    await setup(tester, variant: 'gb');
+    await tester.runAsync(() async {
+      for (final g in await repo.getGames()) {
+        if (g.systemId != ids['game-boy']) await repo.deleteGame(g.id);
+      }
+    });
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await shot(tester, '15-game-boy-card');
+  });
+
+  testWidgets('turbografx card', (tester) async {
+    await setup(tester, variant: 'tg');
+    await tester.runAsync(() async {
+      for (final g in await repo.getGames()) {
+        if (g.systemId != ids['turbografx-16']) await repo.deleteGame(g.id);
+      }
+    });
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await shot(tester, '16-turbografx-card');
+  });
+
+  testWidgets('lynx card', (tester) async {
+    await setup(tester, variant: 'lynx');
+    await tester.runAsync(() async {
+      for (final g in await repo.getGames()) {
+        if (g.systemId != ids['atari-lynx']) await repo.deleteGame(g.id);
+      }
+    });
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await shot(tester, '16-lynx-card');
+  });
+
+  testWidgets('games list view', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: true));
+    await tester.runAsync(() => s!.prefs.setString('games_view', 'list'));
+    final sys = (await tester.runAsync(() => repo.getSystem(ids['atari-2600']!)))!;
+    await tester.pumpWidget(app(SystemGamesScreen(store: s!, system: sys)));
+    await shot(tester, '16-games-list-view');
+  });
+
+  testWidgets('edit score', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: true));
+    final game = (await tester.runAsync(() => repo.getGames()))!
+        .firstWhere((g) => g.name == 'Missile Command');
+    await tester.pumpWidget(app(GameDetailScreen(store: s!, gameId: game.id)));
+    await settle(tester);
+    await tester.longPress(find.text('23,450').last);
+    await shot(tester, '17-edit-score');
   });
 
   testWidgets('paywall', (tester) async {

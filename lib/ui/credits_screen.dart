@@ -54,7 +54,7 @@ const List<Credit> photoCredits = [
 const List<Credit> publicDomainCredits = [
   Credit(
     'Atari 2600, Atari 5200, ColecoVision, Commodore 64, VIC-20, NES, '
-        'Master System and SG-1000 photos',
+        'Master System, SG-1000, Game Boy, TurboGrafx-16 and Atari Lynx photos',
     'Evan-Amos',
     'Public domain',
     note: 'via Wikimedia Commons',

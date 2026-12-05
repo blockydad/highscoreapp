@@ -43,6 +43,9 @@ class LibretroBoxArtService {
     'msx': 'Microsoft_-_MSX',
     'amiga': 'Commodore_-_Amiga',
     'arcade': 'MAME',
+    'game-boy': 'Nintendo_-_Game_Boy',
+    'turbografx-16': 'NEC_-_PC_Engine_-_TurboGrafx_16',
+    'atari-lynx': 'Atari_-_Lynx',
   };
 
   static bool supports(String? systemKey) => repos.containsKey(systemKey);
