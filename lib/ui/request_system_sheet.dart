@@ -10,21 +10,15 @@ Future<void> openRequestSystem(BuildContext context, AppStore store) async {
     return;
   }
   if (!context.mounted) return;
-  final opened = await showModalBottomSheet<bool>(
+  final sent = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     builder: (_) => RequestSystemSheet(store: store),
   );
-  if (opened == false && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        duration: Duration(seconds: 8),
-        content: Text(
-          'No email app found. Send your request to '
-          '${SystemRequestService.address}.',
-        ),
-      ),
-    );
+  if (sent == true && context.mounted) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Request sent. Thanks!')));
   }
 }
 
@@ -59,14 +53,26 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
     }
     setState(() => _busy = true);
     final details = _details.text.trim();
-    final opened = await widget.store.systemRequests.send(
+    final sent = await widget.store.systemRequests.send(
       SystemRequest(
         name: name,
         details: details.isEmpty ? null : details,
         createdAt: DateTime.now(),
       ),
     );
-    if (mounted) Navigator.of(context).pop(opened);
+    if (!mounted) return;
+    if (sent) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't send your request. Check your connection and try again.",
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -98,8 +104,7 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
               const SizedBox(height: 6),
               Text(
                 "Missing a system you play? Tell us which one and we'll look "
-                'at adding it, with its own card and colors. This opens your '
-                'email app with the request filled in.',
+                'at adding it, with its own card and colors.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 14),
@@ -130,7 +135,7 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _busy ? null : _submit,
-                  child: const Text('Write email'),
+                  child: Text(_busy ? 'Sending…' : 'Send request'),
                 ),
               ),
             ],

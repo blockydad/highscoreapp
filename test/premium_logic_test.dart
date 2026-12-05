@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:highscoreapp/services/entitlement_service.dart';
 import 'package:highscoreapp/services/libretro_boxart_service.dart';
 import 'package:highscoreapp/services/plan_limits.dart';
@@ -11,29 +14,49 @@ void main() {
   group('free plan limits', () {
     test('a new user can add to any system', () {
       expect(
-        PlanLimits.checkAddGame(premium: false, gamesPerSystem: {}, systemId: 5),
+        PlanLimits.checkAddGame(
+          premium: false,
+          gamesPerSystem: {},
+          systemId: 5,
+        ),
         LimitBlock.none,
       );
     });
 
     test('the first system becomes the only system', () {
       expect(
-        PlanLimits.checkAddGame(premium: false, gamesPerSystem: {5: 3}, systemId: 5),
+        PlanLimits.checkAddGame(
+          premium: false,
+          gamesPerSystem: {5: 3},
+          systemId: 5,
+        ),
         LimitBlock.none,
       );
       expect(
-        PlanLimits.checkAddGame(premium: false, gamesPerSystem: {5: 3}, systemId: 6),
+        PlanLimits.checkAddGame(
+          premium: false,
+          gamesPerSystem: {5: 3},
+          systemId: 6,
+        ),
         LimitBlock.systemLimit,
       );
     });
 
     test('30 games is the cap', () {
       expect(
-        PlanLimits.checkAddGame(premium: false, gamesPerSystem: {5: 29}, systemId: 5),
+        PlanLimits.checkAddGame(
+          premium: false,
+          gamesPerSystem: {5: 29},
+          systemId: 5,
+        ),
         LimitBlock.none,
       );
       expect(
-        PlanLimits.checkAddGame(premium: false, gamesPerSystem: {5: 30}, systemId: 5),
+        PlanLimits.checkAddGame(
+          premium: false,
+          gamesPerSystem: {5: 30},
+          systemId: 5,
+        ),
         LimitBlock.gameLimit,
       );
     });
@@ -42,36 +65,47 @@ void main() {
       final over = {5: 40, 6: 2};
       for (final id in [5, 6, 7]) {
         expect(
-          PlanLimits.checkAddGame(premium: false, gamesPerSystem: over, systemId: id),
+          PlanLimits.checkAddGame(
+            premium: false,
+            gamesPerSystem: over,
+            systemId: id,
+          ),
           isNot(LimitBlock.none),
         );
       }
       expect(
-        PlanLimits.checkAddGame(premium: true, gamesPerSystem: over, systemId: 7),
+        PlanLimits.checkAddGame(
+          premium: true,
+          gamesPerSystem: over,
+          systemId: 7,
+        ),
         LimitBlock.none,
       );
     });
 
-    test('moving the only game to another system is fine; splitting is not', () {
-      expect(
-        PlanLimits.checkMoveGame(
-          premium: false,
-          gamesPerSystem: {5: 1},
-          fromSystemId: 5,
-          toSystemId: 6,
-        ),
-        LimitBlock.none,
-      );
-      expect(
-        PlanLimits.checkMoveGame(
-          premium: false,
-          gamesPerSystem: {5: 2},
-          fromSystemId: 5,
-          toSystemId: 6,
-        ),
-        LimitBlock.systemLimit,
-      );
-    });
+    test(
+      'moving the only game to another system is fine; splitting is not',
+      () {
+        expect(
+          PlanLimits.checkMoveGame(
+            premium: false,
+            gamesPerSystem: {5: 1},
+            fromSystemId: 5,
+            toSystemId: 6,
+          ),
+          LimitBlock.none,
+        );
+        expect(
+          PlanLimits.checkMoveGame(
+            premium: false,
+            gamesPerSystem: {5: 2},
+            fromSystemId: 5,
+            toSystemId: 6,
+          ),
+          LimitBlock.systemLimit,
+        );
+      },
+    );
   });
 
   group('beta test store', () {
@@ -126,12 +160,23 @@ void main() {
   });
 
   group('libretro box art matching', () {
-    final files = File('test/fixtures/libretro-atari-2600.txt').readAsLinesSync();
+    final files = File(
+      'test/fixtures/libretro-atari-2600.txt',
+    ).readAsLinesSync();
 
     test('exact titles prefer the USA release', () {
-      expect(LibretroBoxArtService.bestMatch('Adventure', files), 'Adventure (USA).png');
-      expect(LibretroBoxArtService.bestMatch('river raid', files), 'River Raid (USA).png');
-      expect(LibretroBoxArtService.bestMatch('Donkey Kong', files), 'Donkey Kong (USA).png');
+      expect(
+        LibretroBoxArtService.bestMatch('Adventure', files),
+        'Adventure (USA).png',
+      );
+      expect(
+        LibretroBoxArtService.bestMatch('river raid', files),
+        'River Raid (USA).png',
+      );
+      expect(
+        LibretroBoxArtService.bestMatch('Donkey Kong', files),
+        'Donkey Kong (USA).png',
+      );
     });
 
     test('a short name finds the full title', () {
@@ -146,7 +191,10 @@ void main() {
     });
 
     test('punctuation and case do not matter', () {
-      expect(LibretroBoxArtService.bestMatch('yars revenge', files), "Yars' Revenge (USA).png");
+      expect(
+        LibretroBoxArtService.bestMatch('yars revenge', files),
+        "Yars' Revenge (USA).png",
+      );
     });
 
     test('no match returns null', () {
@@ -179,14 +227,14 @@ void main() {
     expect(all.last.details, 'Mega Drive outside the US');
   });
 
-  test('a system request opens a pre-filled email', () async {
-    Uri? opened;
+  test('a system request is posted to the form service', () async {
+    http.Request? posted;
     final service = SystemRequestService(
       prefs: MemoryPrefs(),
-      launcher: (uri) async {
-        opened = uri;
-        return true;
-      },
+      client: MockClient((req) async {
+        posted = req;
+        return http.Response('{"ok":true}', 200);
+      }),
     );
     final ok = await service.send(
       SystemRequest(
@@ -196,12 +244,24 @@ void main() {
       ),
     );
     expect(ok, isTrue);
-    expect(opened!.scheme, 'mailto');
-    expect(opened!.path, SystemRequestService.address);
-    final q = opened!.query;
-    expect(Uri.decodeComponent(q), contains('subject=Attract Mode system request: Atari Lynx'));
-    expect(Uri.decodeComponent(q), contains('The handheld'));
-    expect(q, isNot(contains('+')));
+    expect(posted!.url, SystemRequestService.endpoint);
+    expect(posted!.headers['Accept'], 'application/json');
+    final body = jsonDecode(posted!.body) as Map;
+    expect(body['_subject'], 'Attract Mode system request: Atari Lynx');
+    expect(body['system'], 'Atari Lynx');
+    expect(body['details'], 'The handheld');
     expect((await service.pending()).single.name, 'Atari Lynx');
+  });
+
+  test('a failed system request reports false and is still kept', () async {
+    final service = SystemRequestService(
+      prefs: MemoryPrefs(),
+      client: MockClient((_) async => http.Response('nope', 422)),
+    );
+    final ok = await service.send(
+      SystemRequest(name: 'Sega Genesis', createdAt: DateTime(2026, 12, 5)),
+    );
+    expect(ok, isFalse);
+    expect((await service.pending()).single.name, 'Sega Genesis');
   });
 }
