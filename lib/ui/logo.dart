@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// The "Attract Mode" wordmark: ATTRACT over MODE (left edges aligned), with
 /// the electric-blue ship-and-saucer line art from the app icon in the open
-/// space right of MODE. With [showSlogan], "Your scores, simply logged." runs
+/// space right of MODE. With [showSlogan], "Your scores, attractively logged." runs
 /// underneath in the Atari 8-bit font, spanning exactly ATTRACT's width.
 /// Drawn as vectors so it is sharp on any screen.
 class AttractModeLogo extends StatelessWidget {
@@ -31,11 +31,12 @@ class AttractModeLogo extends StatelessWidget {
   final bool rightAlignLastLine;
 
   static const List<List<String>> defaultSloganLines = [
-    ['Your', 'scores,', 'simply', 'logged.'],
+    ['Your', 'scores,', 'attractively'],
+    ['logged.'],
   ];
 
   static const String name = 'Attract Mode';
-  static const String slogan = 'Your scores, simply logged.';
+  static const String slogan = 'Your scores, attractively logged.';
 
   @override
   Widget build(BuildContext context) {

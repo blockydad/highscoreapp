@@ -24,6 +24,7 @@ import 'package:highscoreapp/ui/logo.dart';
 import 'package:highscoreapp/ui/premium.dart';
 import 'package:highscoreapp/ui/request_system_sheet.dart';
 import 'package:highscoreapp/ui/settings_screen.dart';
+import 'package:highscoreapp/ui/splash_screen.dart';
 import 'package:highscoreapp/ui/share_card.dart';
 import 'package:highscoreapp/ui/system_games_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -521,5 +522,20 @@ void main() {
       await shot(tester, 'slogan-$name');
     });
   }
+
+  testWidgets('splash', (tester) async {
+    await setup(tester);
+    await tester.pumpWidget(app(SplashScreen(
+      next: (_) => const SizedBox(),
+      duration: const Duration(seconds: 5),
+    )));
+    await tester.runAsync(() => precacheImage(
+        const AssetImage('assets/images/burl.jpg'),
+        tester.element(find.byType(Scaffold))));
+    await tester.pump(const Duration(seconds: 1));
+    await shot(tester, '0-splash', settleFirst: false);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
+  });
 }
 

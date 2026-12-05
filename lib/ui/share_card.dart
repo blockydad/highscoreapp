@@ -293,13 +293,18 @@ class ShareCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'Your scores, simply logged.',
-                    style: TextStyle(
-                      fontFamily: 'EightBitAtari',
-                      fontSize: 10,
-                      color: Colors.white,
-                      shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      AttractModeLogo.slogan,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontFamily: 'EightBitAtari',
+                        fontSize: 10,
+                        color: Colors.white,
+                        shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+                      ),
                     ),
                   ),
                 ],
