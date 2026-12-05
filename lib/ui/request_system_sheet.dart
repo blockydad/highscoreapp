@@ -36,6 +36,10 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
   final _details = TextEditingController();
   bool _busy = false;
 
+  /// Shown inside the sheet: a snackbar would sit hidden behind it.
+  String? _nameError;
+  String? _sendError;
+
   @override
   void dispose() {
     _name.dispose();
@@ -46,12 +50,14 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
   Future<void> _submit() async {
     final name = _name.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter the system you want added.')),
-      );
+      setState(() => _nameError = 'Enter the system you want added.');
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _nameError = null;
+      _sendError = null;
+    });
     final details = _details.text.trim();
     final sent = await widget.store.systemRequests.send(
       SystemRequest(
@@ -64,14 +70,11 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
     if (sent) {
       Navigator.of(context).pop(true);
     } else {
-      setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Couldn't send your request. Check your connection and try again.",
-          ),
-        ),
-      );
+      setState(() {
+        _busy = false;
+        _sendError =
+            "Couldn't send your request. Check your connection and try again.";
+      });
     }
   }
 
@@ -112,10 +115,14 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
                 controller: _name,
                 autofocus: true,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
+                onChanged: (_) {
+                  if (_nameError != null) setState(() => _nameError = null);
+                },
+                decoration: InputDecoration(
                   labelText: 'System *',
                   hintText: 'e.g. Sega Genesis, Neo Geo Pocket',
-                  border: OutlineInputBorder(),
+                  errorText: _nameError,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
@@ -130,6 +137,29 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
                   border: OutlineInputBorder(),
                 ),
               ),
+              if (_sendError != null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  key: const Key('request-send-error'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.wifi_off,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _sendError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
