@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:highscoreapp/models.dart';
 import 'package:highscoreapp/repository.dart';
 import 'package:highscoreapp/services/entitlement_service.dart';
+import 'package:highscoreapp/services/prefs.dart';
 import 'package:highscoreapp/services/screenscraper_service.dart';
 import 'package:highscoreapp/services/storage_service.dart';
 import 'package:highscoreapp/store.dart';
@@ -51,7 +52,7 @@ void main() {
       repo: _FakeRepo(),
       storage: StorageService(),
       screenscraper: ScreenscraperService(),
-      entitlements: EntitlementService(),
+      entitlements: EntitlementService(backend: BetaTestStore(MemoryPrefs())),
     );
     await tester.pumpWidget(
       MaterialApp(

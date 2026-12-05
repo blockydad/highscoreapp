@@ -5,6 +5,7 @@ import 'package:highscoreapp/db.dart';
 import 'package:highscoreapp/repository.dart';
 import 'package:highscoreapp/services/entitlement_service.dart';
 import 'package:highscoreapp/services/media_paths.dart';
+import 'package:highscoreapp/services/prefs.dart';
 import 'package:highscoreapp/services/screenscraper_service.dart';
 import 'package:highscoreapp/services/storage_service.dart';
 import 'package:highscoreapp/store.dart';
@@ -51,7 +52,7 @@ void main() {
       repo: repo,
       storage: StorageService(),
       screenscraper: ScreenscraperService(),
-      entitlements: EntitlementService(),
+      entitlements: EntitlementService(backend: BetaTestStore(MemoryPrefs())),
     );
     await tester.pumpWidget(MaterialApp(home: LibraryScreen(store: store)));
     await settle(tester);
@@ -193,7 +194,7 @@ void main() {
       repo: empty,
       storage: StorageService(),
       screenscraper: ScreenscraperService(),
-      entitlements: EntitlementService(),
+      entitlements: EntitlementService(backend: BetaTestStore(MemoryPrefs())),
     );
     await tester.pumpWidget(MaterialApp(home: LibraryScreen(store: store)));
     await settle(tester);

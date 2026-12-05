@@ -22,6 +22,9 @@ Future<void> main() async {
     screenscraper: ScreenscraperService(),
     entitlements: entitlements,
   );
+  await store.cloud.load();
   store.attachEntitlements();
+  // Premium automatic backup runs whenever the app goes to the background.
+  AppLifecycleListener(onHide: store.autoBackup);
   runApp(App(store: store));
 }

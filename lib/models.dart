@@ -7,6 +7,8 @@ class RetroSystem {
     required this.accentColors,
     required this.screenscraperId,
     this.imageAsset,
+    this.customLogoPath,
+    this.seedKey,
   });
 
   final int id;
@@ -14,6 +16,12 @@ class RetroSystem {
   final List<String> accentColors;
   final String screenscraperId;
   final String? imageAsset;
+
+  /// The user's own logo for this system (premium), as a relative media path.
+  final String? customLogoPath;
+
+  /// Stable id of a built-in system (see seed_data.dart).
+  final String? seedKey;
 
   factory RetroSystem.fromMap(Map<String, Object?> m) => RetroSystem(
         id: m['id'] as int,
@@ -24,6 +32,8 @@ class RetroSystem {
                 .toList(),
         screenscraperId: m['screenscraper_id'] as String,
         imageAsset: m['image_asset'] as String?,
+        customLogoPath: m['custom_logo_path'] as String?,
+        seedKey: m['seed_key'] as String?,
       );
 }
 
