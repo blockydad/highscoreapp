@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_game_sheet.dart';
 import 'logo.dart';
@@ -58,7 +59,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 system: s,
                 gameCount: counts[s.id]!,
                 photoAsset: ifBundled(s.imageAsset),
-                logoAsset: ifBundled(BundledAssets.logoFor(s.imageAsset)),
+                logoFile: MediaPaths.existingFile(s.customLogoPath),
               ),
         ];
       });
@@ -66,11 +67,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _openAddGame() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => AddGameSheet(store: widget.store),
-    );
+    await openAddGame(context, widget.store);
     await _load();
   }
 

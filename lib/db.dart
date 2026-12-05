@@ -7,7 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import 'seed_data.dart';
 import 'services/media_paths.dart';
 
-const int schemaVersion = 3;
+const int schemaVersion = 4;
 
 Future<Database> openAppDatabase() async {
   final dir = await getApplicationDocumentsDirectory();
@@ -34,7 +34,8 @@ Future<void> createSchema(DatabaseExecutor db) async {
       accent_colors TEXT NOT NULL,
       screenscraper_id TEXT NOT NULL,
       image_asset TEXT,
-      seed_key TEXT UNIQUE
+      seed_key TEXT UNIQUE,
+      custom_logo_path TEXT
     )
   ''');
   await db.execute('''
@@ -87,6 +88,10 @@ Future<void> upgradeSchema(Database db, int oldVersion, int newVersion) async {
       'CREATE UNIQUE INDEX IF NOT EXISTS systems_seed_key ON systems(seed_key)',
     );
     await relativizeMediaPaths(db);
+  }
+  if (oldVersion < 4) {
+    // A premium user's own logo for a system's card (relative media path).
+    await db.execute('ALTER TABLE systems ADD COLUMN custom_logo_path TEXT');
   }
 }
 

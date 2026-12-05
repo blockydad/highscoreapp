@@ -9,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 class MediaPaths {
   MediaPaths._();
 
-  static const List<String> mediaDirs = ['boxart', 'screenshots'];
+  static const List<String> mediaDirs = ['boxart', 'screenshots', 'logos'];
 
   static String? _base;
 

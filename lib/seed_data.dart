@@ -31,5 +31,8 @@ const List<Map<String, Object>> seedSystems = [
   {'key': 'dragon-32', 'name': 'Dragon 32', 'accentColors': ['#FFFFFF', '#FF004D', '#FFA300', '#FFEC27', '#00E436', '#29ADFF'], 'screenscraperId': '91', 'imageAsset': 'assets/system_images/dragon-32.png'},
   {'key': 'msx', 'name': 'MSX Computers', 'accentColors': ['#000000'], 'screenscraperId': '113', 'imageAsset': 'assets/system_images/msx.png'},
   {'key': 'amiga', 'name': 'Commodore Amiga', 'accentColors': ['#E8DCC0', '#808080'], 'screenscraperId': '64', 'imageAsset': 'assets/system_images/amiga.png'},
+  {'key': 'game-boy', 'name': 'Game Boy', 'accentColors': ['#C8C4BE', '#9A2257', '#2E3192'], 'screenscraperId': '9', 'imageAsset': 'assets/system_images/game-boy.png'},
+  {'key': 'turbografx-16', 'name': 'TurboGrafx-16 / PC Engine', 'accentColors': ['#1C1C1C', '#F26522', '#FFC20E'], 'screenscraperId': '31', 'imageAsset': 'assets/system_images/turbografx-16.png'},
+  {'key': 'atari-lynx', 'name': 'Atari Lynx', 'accentColors': ['#2B2B2B', '#F7941D', '#E8E8E8'], 'screenscraperId': '28', 'imageAsset': 'assets/system_images/atari-lynx.png'},
   {'key': 'arcade', 'name': 'Arcade', 'accentColors': ['#FF2E88', '#00F0FF', '#F5FF00'], 'screenscraperId': '75', 'imageAsset': 'assets/system_images/arcade.png'},
 ];

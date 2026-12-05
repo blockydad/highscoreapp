@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/physics.dart';
@@ -13,15 +14,18 @@ class SystemSummary {
     required this.system,
     required this.gameCount,
     this.photoAsset,
-    this.logoAsset,
+    this.logoFile,
   });
 
   final RetroSystem system;
   final int gameCount;
 
-  /// Bundled photo and logo for the system, when the app ships them.
+  /// Bundled photo for the system, when the app ships one.
   final String? photoAsset;
-  final String? logoAsset;
+
+  /// The user's own logo for the card's title bar (premium); without one
+  /// the title bar shows the system's name.
+  final File? logoFile;
 }
 
 /// The app's bundled asset paths, loaded once from the asset manifest, so
@@ -33,11 +37,6 @@ class BundledAssets {
       _assets ??= AssetManifest.loadFromAssetBundle(
         rootBundle,
       ).then((m) => m.listAssets().toSet());
-
-  /// A system's logo lives beside its photo: system_images/x.png ->
-  /// system_logos/x.png.
-  static String? logoFor(String? photoAsset) =>
-      photoAsset?.replaceFirst('/system_images/', '/system_logos/');
 }
 
 const Color _electricBlue = Color(0xFF7FE3FF);
@@ -327,12 +326,12 @@ class SystemCard extends StatelessWidget {
             Container(
               color: const Color(0xFF1A1A1A),
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
-              child: summary.logoAsset == null
+              child: summary.logoFile == null
                   ? SystemCardTitle(system.name)
                   : SizedBox(
                       height: SystemCardTitle.height,
-                      child: Image.asset(
-                        summary.logoAsset!,
+                      child: Image.file(
+                        summary.logoFile!,
                         fit: BoxFit.contain,
                         semanticLabel: system.name,
                         errorBuilder: (_, _, _) => SystemCardTitle(system.name),

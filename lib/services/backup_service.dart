@@ -41,8 +41,12 @@ class BackupService {
 
   /// Imports a .zip backup, or a legacy .json one. Returns the number of
   /// images restored.
-  Future<int> importFrom(String path) async {
-    final bytes = await File(path).readAsBytes();
+  Future<int> importFrom(String path) async =>
+      importBytes(await File(path).readAsBytes());
+
+  /// Imports backup bytes (.zip, or legacy .json). Returns the number of
+  /// images restored.
+  Future<int> importBytes(List<int> bytes) async {
     if (!_isZip(bytes)) {
       final data = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
       await repo.importBackup(data);
@@ -76,7 +80,7 @@ class BackupService {
       bytes[2] == 0x03 &&
       bytes[3] == 0x04;
 
-  /// Only accept `boxart/<file>` or `screenshots/<file>`; rejects anything
+  /// Only accept `boxart/<file>`, `screenshots/<file>` or `logos/<file>`; rejects anything
   /// that could write outside the media folders.
   static String? _safeMediaPath(String name) {
     final parts = p.posix.split(p.posix.normalize(name.replaceAll('\\', '/')));

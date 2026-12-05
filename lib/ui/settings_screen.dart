@@ -1,11 +1,18 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/backup_service.dart';
+import '../services/entitlement_service.dart';
+import '../services/logo_pack_service.dart';
+import '../services/plan_limits.dart';
 import '../store.dart';
 import 'credits_screen.dart';
 import 'journal_icon.dart';
+import 'premium.dart';
+import 'request_system_sheet.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.store});
@@ -55,6 +62,23 @@ class SettingsScreen extends StatelessWidget {
     );
     if (result == null || result.files.single.path == null) return;
     if (!context.mounted) return;
+    // A logo pack picked here only adds card logos; games and scores are
+    // left alone. (Logo packs have no menu item of their own yet.)
+    final path = result.files.single.path!;
+    final bytes = await File(path).readAsBytes();
+    if (LogoPackService.isLogoPack(bytes)) {
+      try {
+        final n = await LogoPackService(store.repo).importBytes(bytes);
+        await store.reload();
+        if (context.mounted) {
+          _snack(context, 'Card logos set for $n system${n == 1 ? '' : 's'}.');
+        }
+      } catch (e) {
+        if (context.mounted) _snack(context, 'Logo import failed: ${_plain(e)}');
+      }
+      return;
+    }
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -100,34 +124,235 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _buy(BuildContext context) async {
-    final ok = await store.entitlements.purchasePremium();
+  void _snack(BuildContext context, String text) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ok
-                ? 'Premium activated.'
-                : store.entitlements.lastError ?? 'Purchase did not complete.',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
+  }
+
+  static String _plain(Object e) => e
+      .toString()
+      .replaceFirst('FormatException: ', '')
+      .replaceFirst('Bad state: ', '');
+
+  Future<void> _toggleCloud(BuildContext context, bool on) async {
+    if (on) {
+      if (!await requirePremium(context, store, PremiumFeature.cloudBackup)) {
+        return;
+      }
+      final ok = await store.cloud.enable();
+      if (context.mounted) {
+        _snack(
+          context,
+          ok
+              ? 'Backed up to Google Drive. It will update automatically.'
+              : 'Google Drive backup is off: ${store.cloud.lastError ?? 'sign-in was not completed.'}',
+        );
+      }
+    } else {
+      await store.cloud.disable();
+    }
+  }
+
+  Future<void> _cloudBackupNow(BuildContext context) async {
+    final ok = await store.cloud.backupNow();
+    if (context.mounted) {
+      _snack(
+        context,
+        ok ? 'Backed up to Google Drive.' : 'Backup failed: ${store.cloud.lastError}',
       );
     }
   }
 
-  Future<void> _restore(BuildContext context) async {
-    final ok = await store.entitlements.restorePurchases();
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ok
-                ? 'Purchases restored.'
-                : store.entitlements.lastError ?? 'No purchases to restore.',
-          ),
+  Future<void> _cloudRestore(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Restore from Google Drive?'),
+        content: const Text(
+          'This replaces all games, scores and images on this phone with your '
+          'Google Drive backup.',
         ),
-      );
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Restore'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final images = await store.cloud.restore();
+      await store.reload();
+      if (context.mounted) {
+        _snack(
+          context,
+          images == null
+              ? 'There is no backup in your Google Drive yet.'
+              : 'Restored from Google Drive with $images images.',
+        );
+      }
+    } catch (e) {
+      if (context.mounted) _snack(context, 'Restore failed: ${_plain(e)}');
     }
+  }
+
+  Future<void> _betaTool(
+    BuildContext context,
+    Future<void> Function(BetaTestStore s) change,
+    String done,
+  ) async {
+    await store.entitlements.applyTestChange(change);
+    if (context.mounted) _snack(context, done);
+  }
+
+  Widget _premiumSection(BuildContext context) {
+    final e = store.entitlements;
+    final sub = e.subscription;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          leading: Icon(
+            sub.isPremium ? Icons.verified : Icons.star_outline,
+            color: sub.isPremium ? neonBlueDark(context) : null,
+          ),
+          title: Row(
+            children: [
+              Text(premiumStatusTitle(sub)),
+              if (e.isTestStore) ...[
+                const SizedBox(width: 8),
+                const _BetaChip(),
+              ],
+            ],
+          ),
+          subtitle: sub.isPremium
+              ? Text(premiumStatusDetail(sub))
+              : FutureBuilder<int>(
+                  future: store.repo.gameCount(),
+                  builder: (context, snap) => Text(
+                    '${snap.data ?? 0} of ${FreePlan.maxGames} games on 1 system. '
+                    'Premium unlocks every system, unlimited games and more.',
+                  ),
+                ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => PaywallScreen(store: store),
+            ),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+        ),
+        if (e.isTestStore)
+          ExpansionTile(
+            leading: const Icon(Icons.science_outlined),
+            title: const Text('Beta test store tools'),
+            subtitle: const Text('Simulate the subscription. Nobody is charged.'),
+            children: [
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.fast_forward),
+                title: Text(
+                  sub.status == PlanStatus.trial
+                      ? 'End the free trial now'
+                      : 'Jump to the renewal date',
+                ),
+                subtitle: const Text(
+                  'Renews if auto-renew is on, otherwise Premium ends.',
+                ),
+                enabled: sub.isPremium,
+                onTap: () => _betaTool(
+                  context,
+                  (s) => s.skipToEndOfPeriod(),
+                  'Jumped ahead to the end of the period.',
+                ),
+              ),
+              SwitchListTile(
+                dense: true,
+                secondary: const Icon(Icons.autorenew),
+                title: const Text('Auto-renew'),
+                subtitle: const Text('Off is the same as cancelling.'),
+                value: sub.isPremium && sub.willRenew,
+                onChanged: sub.isPremium
+                    ? (on) => _betaTool(
+                          context,
+                          (s) => s.setAutoRenew(on),
+                          on ? 'Auto-renew is on.' : 'Subscription cancelled; Premium stays until the end date.',
+                        )
+                    : null,
+              ),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.restart_alt),
+                title: const Text('Reset to a brand-new user'),
+                subtitle: const Text('Back to free, with the trial available again.'),
+                onTap: () => _betaTool(
+                  context,
+                  (s) => s.reset(),
+                  'Reset to the free plan.',
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _cloudSection(BuildContext context) {
+    final c = store.cloud;
+    final premium = store.isPremium;
+    final last = c.lastBackupAt;
+    final status = c.busy
+        ? 'Backing up…'
+        : c.lastError != null && c.enabled
+            ? 'Last attempt failed: ${c.lastError}'
+            : last != null
+                ? 'Last backup ${DateFormat.yMMMd().add_jm().format(last)}.'
+                : 'Backs up to your own Google Drive whenever your journal changes.';
+    return Column(
+      children: [
+        SwitchListTile(
+          secondary: Icon(premium ? Icons.cloud_sync : Icons.lock),
+          title: const Row(
+            children: [
+              Flexible(child: Text('Google Drive backup')),
+              SizedBox(width: 8),
+              PremiumTag(small: true),
+            ],
+          ),
+          subtitle: Text(status),
+          value: premium && c.enabled,
+          onChanged: c.busy ? null : (on) => _toggleCloud(context, on),
+        ),
+        if (premium && c.enabled)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: c.busy ? null : () => _cloudBackupNow(context),
+                    icon: const Icon(Icons.backup),
+                    label: const Text('Back up now'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: c.busy ? null : () => _cloudRestore(context),
+                    icon: const Icon(Icons.cloud_download),
+                    label: const Text('Restore'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -137,7 +362,7 @@ class SettingsScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: store,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.only(bottom: backToJournalClearance),
+          padding: EdgeInsets.only(bottom: backToJournalPadding(context)),
           children: [
             ListTile(
               leading: const Icon(Icons.palette),
@@ -158,35 +383,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const Divider(),
-            ListTile(
-              leading: const Icon(Icons.star),
-              title: const Text('Premium'),
-              subtitle: Text(
-                store.isPremium
-                    ? 'Active — screenshots and box art fetch enabled.'
-                    : 'Inactive — screenshots and box art fetch are locked.',
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: store.isPremium ? null : () => _buy(context),
-                      child: const Text('Subscribe \$1.99/yr'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _restore(context),
-                      child: const Text('Restore'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _premiumSection(context),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.upload_file),
@@ -204,6 +401,22 @@ class SettingsScreen extends StatelessWidget {
               ),
               onTap: () => _importBackup(context),
             ),
+            _cloudSection(context),
+            const Divider(),
+            ListTile(
+              leading: Icon(store.isPremium ? Icons.add_box : Icons.lock),
+              title: const Row(
+                children: [
+                  Flexible(child: Text('Request a new system')),
+                  SizedBox(width: 8),
+                  PremiumTag(small: true),
+                ],
+              ),
+              subtitle: const Text(
+                "Missing a system you play? Ask for it and we'll look at adding it.",
+              ),
+              onTap: () => openRequestSystem(context, store),
+            ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.favorite_outline),
@@ -217,7 +430,7 @@ class SettingsScreen extends StatelessWidget {
               leading: Icon(Icons.info_outline),
               title: Text('About'),
               subtitle: Text(
-                'Attract Mode — a private high score journal for classic games. Data is stored locally on this device.',
+                'Attract Mode, a personal high score journal for classic systems. Your data is stored on this phone (and in your own Google Drive if you turn on backup).',
               ),
             ),
           ],
@@ -225,6 +438,33 @@ class SettingsScreen extends StatelessWidget {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: backToJournalRow(),
+    );
+  }
+}
+
+Color neonBlueDark(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? neonBlue
+        : const Color(0xFF0088AA);
+
+class _BetaChip extends StatelessWidget {
+  const _BetaChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        'BETA',
+        style: TextStyle(
+          fontSize: 10,
+          color: Theme.of(context).colorScheme.onTertiaryContainer,
+        ),
+      ),
     );
   }
 }

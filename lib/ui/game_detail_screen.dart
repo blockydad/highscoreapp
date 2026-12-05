@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -6,6 +8,8 @@ import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_score_sheet.dart';
 import 'journal_icon.dart';
+import 'score_history.dart';
+import 'share_card.dart';
 import 'settings_screen.dart';
 import 'widgets.dart';
 
@@ -64,6 +68,17 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     ).then((_) => _load());
   }
 
+  /// Long-press a score to fix a typo, the date, mode or difficulty.
+  void _editScore(ScoreEntry s) {
+    if (_game == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) =>
+          AddScoreSheet(store: widget.store, game: _game!, score: s),
+    ).then((_) => _load());
+  }
+
   Future<bool> _confirmDelete(ScoreEntry s) async {
     final score = NumberFormat('#,##0').format(s.score);
     final ok = await showDialog<bool>(
@@ -88,6 +103,20 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       ),
     );
     return ok == true;
+  }
+
+  void _viewScreenshot(File shot) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: GestureDetector(
+          onTap: () => Navigator.of(ctx).pop(),
+          child: InteractiveViewer(child: Image.file(shot)),
+        ),
+      ),
+    );
   }
 
   Future<void> _deleteScore(ScoreEntry s) async {
@@ -146,9 +175,11 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                               accent: system.accentColors,
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              system.name,
-                              style: Theme.of(context).textTheme.bodyMedium,
+                            Flexible(
+                              child: Text(
+                                system.name,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
                             ),
                           ],
                         ),
@@ -166,63 +197,95 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           ),
           const Divider(height: 1),
           Expanded(
-            child: _scores.isEmpty
-                ? const Center(child: Text('No high scores yet.'))
-                : ListView.builder(
-                    padding: const EdgeInsets.only(
-                      bottom: backToJournalClearance,
-                    ),
-                    itemCount: _scores.length,
-                    itemBuilder: (context, index) {
-                      final s = _scores[index];
-                      final subtitle = [
-                        if (s.modeLabel != null) 'Mode: ${s.modeLabel}',
-                        if (s.difficultyLabel != null)
-                          'Difficulty: ${s.difficultyLabel}',
-                        'Achieved ${s.achievedOn}',
-                      ].join(' · ');
-                      final shot = MediaPaths.existingFile(s.screenshotPath);
-                      return Dismissible(
-                        key: ValueKey(s.id),
-                        direction: DismissDirection.endToStart,
-                        background: Container(
-                          color: Colors.red,
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: const Icon(Icons.delete, color: Colors.white),
+            child: ListView.builder(
+              padding: EdgeInsets.only(bottom: backToJournalPadding(context)),
+              itemCount: _scores.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Column(
+                    children: [
+                      ScoreHistoryPanel(store: widget.store, scores: _scores),
+                      if (_scores.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text('No high scores yet.'),
                         ),
-                        confirmDismiss: (_) => _confirmDelete(s),
-                        onDismissed: (_) => _deleteScore(s),
-                        child: ListTile(
-                          leading: shot != null
-                              ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.file(
-                                    shot,
-                                    width: 48,
-                                    height: 48,
-                                    fit: BoxFit.cover,
-                                  ),
-                                )
-                              : const Icon(Icons.emoji_events),
-                          title: Text(
-                            NumberFormat('#,##0').format(s.score),
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          subtitle: Text(subtitle),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            tooltip: 'Delete score',
-                            onPressed: () async {
-                              if (await _confirmDelete(s)) {
-                                await _deleteScore(s);
-                              }
-                            },
-                          ),
-                        ),
-                      );
-                    },
+                    ],
+                  );
+                }
+                final s = _scores[index - 1];
+                final best = _scores.first.score;
+                final subtitle = [
+                  if (s.modeLabel != null) 'Mode: ${s.modeLabel}',
+                  if (s.difficultyLabel != null)
+                    'Difficulty: ${s.difficultyLabel}',
+                  'Achieved ${s.achievedOn}',
+                ].join(' · ');
+                final shot = MediaPaths.existingFile(s.screenshotPath);
+                return Dismissible(
+                  key: ValueKey(s.id),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    color: Colors.red,
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: const Icon(Icons.delete, color: Colors.white),
                   ),
+                  confirmDismiss: (_) => _confirmDelete(s),
+                  onDismissed: (_) => _deleteScore(s),
+                  child: ListTile(
+                    onLongPress: () => _editScore(s),
+                    leading: shot != null
+                        ? GestureDetector(
+                            onTap: () => _viewScreenshot(shot),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(
+                                shot,
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          )
+                        : const Icon(Icons.emoji_events),
+                    title: Text(
+                      NumberFormat('#,##0').format(s.score),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    subtitle: Text(subtitle),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            widget.store.isPremium ? Icons.ios_share : Icons.lock,
+                          ),
+                          tooltip: 'Share card',
+                          onPressed: () => openShareCard(
+                            context,
+                            widget.store,
+                            game: game,
+                            system: system,
+                            score: s,
+                            isPersonalBest: s.score == best,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          tooltip: 'Delete score',
+                          onPressed: () async {
+                            if (await _confirmDelete(s)) {
+                              await _deleteScore(s);
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
