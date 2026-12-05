@@ -19,10 +19,10 @@ class DevicePrefs extends Prefs {
   late final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
 
   @override
-  Future<String?> getString(String key) => _prefs.getString(key);
+  Future<String?> getString(String key) async => _prefs.getString(key);
 
   @override
-  Future<void> setString(String key, String? value) => value == null
+  Future<void> setString(String key, String? value) async => value == null
       ? _prefs.remove(key)
       : _prefs.setString(key, value);
 }

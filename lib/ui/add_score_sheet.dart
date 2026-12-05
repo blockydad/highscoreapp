@@ -8,22 +8,39 @@ import '../store.dart';
 import 'premium.dart';
 
 class AddScoreSheet extends StatefulWidget {
-  const AddScoreSheet({super.key, required this.store, required this.game});
+  const AddScoreSheet({
+    super.key,
+    required this.store,
+    required this.game,
+    this.score,
+  });
 
   final AppStore store;
   final Game game;
+
+  /// When set, the sheet edits this score instead of adding one.
+  final ScoreEntry? score;
 
   @override
   State<AddScoreSheet> createState() => _AddScoreSheetState();
 }
 
 class _AddScoreSheetState extends State<AddScoreSheet> {
-  final _scoreController = TextEditingController();
-  final _modeController = TextEditingController();
-  final _difficultyController = TextEditingController();
+  late final _scoreController = TextEditingController(
+    text: widget.score?.score.toString(),
+  );
+  late final _modeController = TextEditingController(
+    text: widget.score?.modeLabel,
+  );
+  late final _difficultyController = TextEditingController(
+    text: widget.score?.difficultyLabel,
+  );
 
-  DateTime _date = DateTime.now();
-  String? _screenshotPath;
+  late DateTime _date = (widget.score == null
+          ? null
+          : DateTime.tryParse(widget.score!.achievedOn)) ??
+      DateTime.now();
+  late String? _screenshotPath = widget.score?.screenshotPath;
   bool _busy = false;
 
   @override
@@ -76,14 +93,27 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
         ? null
         : await widget.store.repo
             .getOrCreateDifficulty(widget.game.id, difficultyLabel);
-    await widget.store.repo.addScore(
-      gameId: widget.game.id,
-      score: score,
-      modeId: modeId,
-      difficultyId: difficultyId,
-      achievedOn: DateFormat('yyyy-MM-dd').format(_date),
-      screenshotPath: _screenshotPath,
-    );
+    final achievedOn = DateFormat('yyyy-MM-dd').format(_date);
+    final editing = widget.score;
+    if (editing == null) {
+      await widget.store.repo.addScore(
+        gameId: widget.game.id,
+        score: score,
+        modeId: modeId,
+        difficultyId: difficultyId,
+        achievedOn: achievedOn,
+        screenshotPath: _screenshotPath,
+      );
+    } else {
+      await widget.store.repo.updateScore(
+        id: editing.id,
+        score: score,
+        modeId: modeId,
+        difficultyId: difficultyId,
+        achievedOn: achievedOn,
+        screenshotPath: _screenshotPath,
+      );
+    }
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -107,14 +137,17 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Add high score', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              widget.score == null ? 'Add high score' : 'Edit high score',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             Text(widget.game.name, style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: 12),
             TextField(
               controller: _scoreController,
               decoration: _decoration('Score *'),
               keyboardType: TextInputType.number,
-              autofocus: true,
+              autofocus: widget.score == null,
             ),
             const SizedBox(height: 12),
             TextField(
@@ -146,14 +179,37 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
             Row(
               children: [
                 if (MediaPaths.existingFile(_screenshotPath) case final shot?) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.file(
-                      shot,
-                      width: 56,
-                      height: 56,
-                      fit: BoxFit.cover,
-                    ),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.file(
+                          shot,
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      Positioned(
+                        top: -10,
+                        right: -10,
+                        child: IconButton(
+                          tooltip: 'Remove screenshot',
+                          visualDensity: VisualDensity.compact,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.black87,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(26, 26),
+                            padding: EdgeInsets.zero,
+                          ),
+                          iconSize: 16,
+                          icon: const Icon(Icons.close),
+                          onPressed: () =>
+                              setState(() => _screenshotPath = null),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(width: 12),
                 ],
@@ -189,7 +245,9 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Save score'),
+                    : Text(
+                        widget.score == null ? 'Save score' : 'Save changes',
+                      ),
               ),
             ),
           ],

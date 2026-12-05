@@ -68,6 +68,17 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     ).then((_) => _load());
   }
 
+  /// Long-press a score to fix a typo, the date, mode or difficulty.
+  void _editScore(ScoreEntry s) {
+    if (_game == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) =>
+          AddScoreSheet(store: widget.store, game: _game!, score: s),
+    ).then((_) => _load());
+  }
+
   Future<bool> _confirmDelete(ScoreEntry s) async {
     final score = NumberFormat('#,##0').format(s.score);
     final ok = await showDialog<bool>(
@@ -223,6 +234,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   confirmDismiss: (_) => _confirmDelete(s),
                   onDismissed: (_) => _deleteScore(s),
                   child: ListTile(
+                    onLongPress: () => _editScore(s),
                     leading: shot != null
                         ? GestureDetector(
                             onTap: () => _viewScreenshot(shot),

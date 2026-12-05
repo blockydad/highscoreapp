@@ -430,7 +430,7 @@ class SettingsScreen extends StatelessWidget {
               leading: Icon(Icons.info_outline),
               title: Text('About'),
               subtitle: Text(
-                'Attract Mode, a private high score journal for classic games. Your data is stored on this phone (and in your own Google Drive if you turn on backup).',
+                'Attract Mode, a personal high score journal for classic systems. Your data is stored on this phone (and in your own Google Drive if you turn on backup).',
               ),
             ),
           ],

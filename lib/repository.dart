@@ -201,6 +201,28 @@ class AppRepository {
     return value == null ? null : value as int;
   }
 
+  Future<void> updateScore({
+    required int id,
+    required int score,
+    int? modeId,
+    int? difficultyId,
+    required String achievedOn,
+    String? screenshotPath,
+  }) {
+    return _db.update(
+      'high_scores',
+      {
+        'score': score,
+        'mode_id': modeId,
+        'difficulty_id': difficultyId,
+        'achieved_on': achievedOn,
+        'screenshot_path': screenshotPath,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<void> deleteScore(int id) {
     return _db.delete('high_scores', where: 'id = ?', whereArgs: [id]);
   }

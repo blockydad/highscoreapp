@@ -213,8 +213,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
         sub: 'Proof, for the haters'),
     _Row(PremiumFeature.stats, 'Score history charts'),
     _Row(PremiumFeature.shareCard, 'Share cards'),
-    _Row(PremiumFeature.customLogo, 'Your own card logos'),
-    _Row(PremiumFeature.cloudBackup, 'Automatic Google Drive backup'),
+    _Row(PremiumFeature.customLogo, 'Your own system logos'),
+    _Row(PremiumFeature.cloudBackup, 'Automatic Google Drive backup',
+        sub: 'Persist your data across devices'),
     _Row(PremiumFeature.requestSystem, 'Request a new system'),
   ];
 

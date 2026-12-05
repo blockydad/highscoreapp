@@ -30,12 +30,43 @@ class SystemGamesScreen extends StatefulWidget {
 class _SystemGamesScreenState extends State<SystemGamesScreen> {
   List<Game> _games = [];
   Map<int, int?> _bestScores = {};
+  bool _listView = false;
+
+  static const _viewKey = 'games_view';
 
   @override
   void initState() {
     super.initState();
     widget.store.addListener(_load);
     _load();
+    widget.store.prefs.getString(_viewKey).then((v) {
+      if (mounted && v == 'list') setState(() => _listView = true);
+    }, onError: (_) {});
+  }
+
+  void _toggleView() {
+    setState(() => _listView = !_listView);
+    widget.store.prefs
+        .setString(_viewKey, _listView ? 'list' : 'tiles')
+        .catchError((_) {});
+  }
+
+  void _openGame(Game game) {
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                GameDetailScreen(store: widget.store, gameId: game.id),
+          ),
+        )
+        .then((_) => _load());
+  }
+
+  String _bestText(Game game) {
+    final best = _bestScores[game.id];
+    return best == null
+        ? 'No scores yet'
+        : 'Best ${NumberFormat('#,##0').format(best)}';
   }
 
   @override
@@ -168,6 +199,11 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
         title: Text(system.name),
         actions: [
           IconButton(
+            icon: Icon(_listView ? Icons.grid_view : Icons.view_list),
+            tooltip: _listView ? 'Tile view' : 'List view',
+            onPressed: _toggleView,
+          ),
+          IconButton(
             icon: const Icon(Icons.style),
             tooltip: 'Card logo',
             onPressed: () => editCardLogo(context, widget.store, system),
@@ -189,6 +225,42 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
                 ),
               ),
             )
+          : _listView
+          ? ListView.separated(
+              padding: EdgeInsets.fromLTRB(
+                0,
+                8,
+                0,
+                backToJournalPadding(context),
+              ),
+              itemCount: _games.length,
+              separatorBuilder: (_, _) => const Divider(height: 1, indent: 76),
+              itemBuilder: (context, i) {
+                final game = _games[i];
+                return ListTile(
+                  onTap: () => _openGame(game),
+                  onLongPress: () => _showGameMenu(game),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  leading: boxArtImage(
+                    game.boxArtPath,
+                    width: 44,
+                    height: 60,
+                    accent: system.accentColors,
+                  ),
+                  title: Text(
+                    game.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleMedium,
+                  ),
+                  subtitle: Text(_bestText(game)),
+                  trailing: const Icon(Icons.chevron_right),
+                );
+              },
+            )
           : GridView.builder(
               padding: EdgeInsets.fromLTRB(
                 12,
@@ -205,19 +277,9 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
               itemCount: _games.length,
               itemBuilder: (context, i) {
                 final game = _games[i];
-                final best = _bestScores[game.id];
                 return GestureDetector(
                   onLongPress: () => _showGameMenu(game),
-                  onTap: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => GameDetailScreen(
-                            store: widget.store,
-                            gameId: game.id,
-                          ),
-                        ),
-                      )
-                      .then((_) => _load()),
+                  onTap: () => _openGame(game),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -236,13 +298,7 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: text.titleSmall,
                       ),
-                      Text(
-                        best == null
-                            ? 'No scores yet'
-                            : 'Best ${NumberFormat('#,##0').format(best)}',
-                        maxLines: 1,
-                        style: text.bodySmall,
-                      ),
+                      Text(_bestText(game), maxLines: 1, style: text.bodySmall),
                     ],
                   ),
                 );
