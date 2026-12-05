@@ -142,8 +142,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  Future<void> shot(WidgetTester tester, String name, {Finder? of}) async {
-    await settle(tester);
+  Future<void> shot(
+    WidgetTester tester,
+    String name, {
+    Finder? of,
+    bool settleFirst = true,
+  }) async {
+    if (settleFirst) await settle(tester);
     final target = of ?? find.byKey(rootKey);
     final element = target.evaluate().first;
     RenderObject? ro = element.renderObject;
@@ -316,6 +321,47 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byType(TextField).first, 'Atari Lynx');
     await shot(tester, '14-request-system');
+  });
+
+  testWidgets('demo: carousel swipe', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await settle(tester);
+    // A slow drag left, captured frame by frame.
+    final gesture = await tester.startGesture(const Offset(300, 450));
+    for (var i = 0; i < 24; i++) {
+      await gesture.moveBy(const Offset(-10, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      await shot(tester, 'demo-swipe-${i.toString().padLeft(2, '0')}', settleFirst: false);
+    }
+    await gesture.up();
+    for (var i = 24; i < 48; i++) {
+      await tester.pump(const Duration(milliseconds: 33));
+      await shot(tester, 'demo-swipe-${i.toString().padLeft(2, '0')}', settleFirst: false);
+    }
+  });
+
+  testWidgets('demo: add game sheet', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: true));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Add game'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'Pitfall');
+    await shot(tester, 'demo-add-game');
+  });
+
+  testWidgets('demo: chart filter', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: true));
+    final game = (await tester.runAsync(() => repo.getGames()))!
+        .firstWhere((g) => g.name == 'Missile Command');
+    await tester.pumpWidget(app(GameDetailScreen(store: s!, gameId: game.id)));
+    await settle(tester);
+    await tester.tap(find.text('Game 1 · A'));
+    await shot(tester, 'demo-chart-filter');
   });
 
   testWidgets('settings free', (tester) async {
