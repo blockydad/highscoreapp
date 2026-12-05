@@ -59,7 +59,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.bySemanticsLabel('Game Journal'),
+        matching: find.bySemanticsLabel('Attract Mode'),
       ),
       findsOneWidget,
     );

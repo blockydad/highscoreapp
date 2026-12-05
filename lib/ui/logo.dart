@@ -2,21 +2,30 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// The "Game Journal" wordmark: GAME right-aligned over JOURNAL, with the
-/// electric-blue ship-and-saucer line art from the app icon in the open space
-/// above "JOU". Drawn as vectors so it is sharp on any screen.
-class GameJournalLogo extends StatelessWidget {
-  const GameJournalLogo({super.key, this.color = Colors.white});
+/// The "Attract Mode" wordmark: ATTRACT over MODE (left edges aligned), with
+/// the electric-blue ship-and-saucer line art from the app icon in the open
+/// space right of MODE. With [showSlogan], "Your scores, simply logged." runs
+/// underneath in the Atari 8-bit font, spanning exactly ATTRACT's width.
+/// Drawn as vectors so it is sharp on any screen.
+class AttractModeLogo extends StatelessWidget {
+  const AttractModeLogo({
+    super.key,
+    this.color = Colors.white,
+    this.showSlogan = false,
+  });
 
   final Color color;
+  final bool showSlogan;
 
-  static const double _fontSize = 100;
+  static const String name = 'Attract Mode';
+  static const String slogan = 'Your scores, simply logged.';
 
   @override
   Widget build(BuildContext context) {
-    final painter = _LogoPainter(color: color);
+    final painter = _LogoPainter(color: color, showSlogan: showSlogan);
     return Semantics(
-      label: 'Game Journal',
+      label: name,
+      excludeSemantics: true,
       child: FittedBox(
         child: CustomPaint(size: painter.measure(), painter: painter),
       ),
@@ -25,32 +34,50 @@ class GameJournalLogo extends StatelessWidget {
 }
 
 class _LogoPainter extends CustomPainter {
-  _LogoPainter({required this.color})
-      : _game = _text('GAME', color),
-        _journal = _text('JOURNAL', color);
+  _LogoPainter({required this.color, required this.showSlogan});
 
   final Color color;
-  final TextPainter _game;
-  final TextPainter _journal;
+  final bool showSlogan;
 
+  static const double em = 100;
   static const Color electricBlue = Color(0xFF7FE3FF);
   static const Color shotBlue = Color(0xFFBFF3FF);
+
+  // Righteous ink extents at font size 100 (kerning applied), measured from
+  // the bundled font.
+  static const double _attractInkLeft = 5.712890625;
+  static const double _attractInkRight = 434.375;
+  static const double _modeInkLeft = 6.005859375;
+  static const double _modeInkRight = 279.638671875;
 
   /// How much the two lines overlap vertically (tight, like box-art titles).
   static const double _lineOverlap = 0.16;
 
-  /// GAME sits this far (in ems) in from JOURNAL's right edge.
-  static const double _gameInset = 0.32;
-
   /// Righteous cap height as a fraction of the font size (1434 / 2048 units).
   static const double _capHeight = 0.70;
 
-  static TextPainter _text(String s, Color color) => TextPainter(
+  /// The slogan's caps start this far below MODE's baseline: the same gap
+  /// as from ATTRACT's baseline to MODE's cap top.
+  static const double _sloganGap = 14;
+
+  // Line art geometry (design units): the ship sits at [_shipPos], turned
+  // [_shipTurn] clockwise; the saucer is [_shotRange] from the ship's nose,
+  // along a line [_shotAngle] above horizontal.
+  static const Offset _shipPos = Offset(62, 150);
+  static const double _shipTurn = 64 * math.pi / 180;
+  static const double _shotAngle = 26 * math.pi / 180;
+  static const double _shotRange = 143;
+  static const double _shipNose = 78 * 0.62;
+
+  late final TextPainter _attract = _text('ATTRACT');
+  late final TextPainter _mode = _text('MODE');
+
+  TextPainter _text(String s) => TextPainter(
         text: TextSpan(
           text: s,
           style: TextStyle(
             fontFamily: 'Righteous',
-            fontSize: GameJournalLogo._fontSize,
+            fontSize: em,
             color: color,
             height: 1.0,
           ),
@@ -58,44 +85,90 @@ class _LogoPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
       )..layout();
 
-  double get _journalTop => _game.height * (1 - _lineOverlap);
+  double get _baseline =>
+      _attract.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+  double get _modeTop => _attract.height * (1 - _lineOverlap);
+  double get _width => math.max(_attract.width, _mode.width);
 
-  Size measure() => Size(
-        math.max(_journal.width, _game.width),
-        _journalTop + _journal.height,
-      );
+  // EightBit Atari is an 8x8 monospace pixel font (1 em = 8 pixels). Words
+  // are set with half-em gaps; the Y's ink starts 1 pixel in, the final
+  // period leaves 3 pixels after it, and caps start 1 pixel below the top
+  // of a height-1.0 line box.
+  static const List<String> _sloganWords = ['Your', 'scores,', 'simply', 'logged.'];
+  static const double _wordGapEm = 0.5;
+  static const double _firstInkEm = 0.125;
+  static const double _lastTrailEm = 0.375;
+  static const double _capTopEm = 0.125;
+
+  double get _sloganSize {
+    final chars = _sloganWords.fold<int>(0, (n, w) => n + w.length);
+    final spanEm = chars +
+        _wordGapEm * (_sloganWords.length - 1) -
+        _firstInkEm -
+        _lastTrailEm;
+    return (_attractInkRight - _attractInkLeft) / spanEm;
+  }
+
+  double get _sloganTop =>
+      _modeTop + _baseline + _sloganGap - _capTopEm * _sloganSize;
+
+  Size measure() => showSlogan
+      ? Size(_width, _sloganTop + _sloganSize)
+      : Size(_width, _modeTop + _mode.height);
 
   @override
   void paint(Canvas canvas, Size size) {
-    const em = GameJournalLogo._fontSize;
-    final width = measure().width;
-    final gameLeft = width - _game.width - em * _gameInset;
-    _game.paint(canvas, Offset(gameLeft, 0));
-    _journal.paint(canvas, Offset(0, _journalTop));
+    _attract.paint(canvas, Offset.zero);
+    final modeLeft = _attractInkLeft - _modeInkLeft;
+    _mode.paint(canvas, Offset(modeLeft, _modeTop));
 
-    // Line art fills the gap left of GAME, above JOU, within GAME's letter
-    // height: the saucer's top is level with the top of the letters.
-    final baseline =
-        _game.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-    final capTop = baseline - em * _capHeight;
-    final gap = gameLeft - em * 0.08;
-    if (gap <= 0) return;
-    final art = Rect.fromLTRB(em * 0.02, capTop, gap, baseline);
-    _paintArt(canvas, art);
+    // Line art fills the space right of MODE, from the top of its letters
+    // to its baseline, centred between MODE and ATTRACT's right edge.
+    final capTop = _modeTop + _baseline - em * _capHeight;
+    _paintArt(
+      canvas,
+      Rect.fromLTRB(
+        modeLeft + _modeInkRight,
+        capTop,
+        _attractInkRight,
+        _modeTop + _baseline,
+      ),
+    );
+
+    if (showSlogan) _paintSlogan(canvas);
   }
 
-  /// Ship lower-left firing three shots at the saucer upper-right. Designed
-  /// in a 300x200 box and scaled into [r].
+  void _paintSlogan(Canvas canvas) {
+    final f = _sloganSize;
+    final style = TextStyle(
+      fontFamily: 'EightBitAtari',
+      fontSize: f,
+      height: 1.0,
+      color: color.withValues(alpha: 0.95),
+      shadows: [
+        Shadow(color: const Color(0xCC000000), offset: Offset(0, f * 0.11)),
+      ],
+    );
+    var x = _attractInkLeft - _firstInkEm * f;
+    for (final w in _sloganWords) {
+      final p = TextPainter(
+        text: TextSpan(text: w, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      p.paint(canvas, Offset(x, _sloganTop));
+      x += p.width + _wordGapEm * f;
+    }
+  }
+
+  /// Ship lower-left firing three shots at the saucer upper-right, scaled to
+  /// fit [r]'s height, top-aligned and centred across it.
   void _paintArt(Canvas canvas, Rect r) {
-    // Tight bounds of the drawing (incl. stroke) in the 300x200 design box.
-    const content = Rect.fromLTRB(26, 16, 285, 196);
-    final s = math.min(r.width / content.width, r.height / content.height);
-    canvas.save();
-    // Top-right aligned: the art hugs GAME, and the top of the saucer is
-    // level with the top of GAME's letters.
-    canvas.translate(r.right - content.width * s, r.top);
-    canvas.scale(s);
-    canvas.translate(-content.left, -content.top);
+    const rot = _shipTurn;
+    final nose = _shipPos +
+        Offset(_shipNose * math.sin(rot), -_shipNose * math.cos(rot));
+    final saucerPos = nose +
+        Offset(_shotRange * math.cos(_shotAngle), -_shotRange * math.sin(_shotAngle));
+    const shipPos = _shipPos;
 
     final saucer = Path()
       ..addPolygon(const [Offset(-34, -26), Offset(-22, -50), Offset(22, -50), Offset(34, -26)], true)
@@ -115,7 +188,7 @@ class _LogoPainter extends CustomPainter {
         saucer,
         Offset.zero,
         matrix4: (Matrix4.identity()
-              ..translateByDouble(225, 50, 0, 1)
+              ..translateByDouble(saucerPos.dx, saucerPos.dy, 0, 1)
               ..scaleByDouble(0.62, 0.62, 1, 1))
             .storage,
       )
@@ -123,12 +196,22 @@ class _LogoPainter extends CustomPainter {
         ship,
         Offset.zero,
         matrix4: (Matrix4.identity()
-              ..translateByDouble(62, 150, 0, 1)
-              ..rotateZ(56 * math.pi / 180)
+              ..translateByDouble(shipPos.dx, shipPos.dy, 0, 1)
+              ..rotateZ(rot)
               ..scaleByDouble(0.62, 0.62, 1, 1))
             .storage,
       );
-    const shots = [Offset(105, 122), Offset(135, 102), Offset(165, 82)];
+    final shots = [for (final t in [0.03, 0.27, 0.51]) Offset.lerp(nose, saucerPos, t)!];
+    var content = lines.getBounds();
+    for (final c in shots) {
+      content = content.expandToInclude(Rect.fromCircle(center: c, radius: 5));
+    }
+    content = content.inflate(2.5);
+    final s = math.min(r.width / content.width, r.height / content.height);
+    canvas.save();
+    canvas.translate(r.center.dx - content.width * s / 2, r.top);
+    canvas.scale(s);
+    canvas.translate(-content.left, -content.top);
 
     Paint stroke(double blur, double opacity) => Paint()
       ..style = PaintingStyle.stroke
@@ -151,5 +234,6 @@ class _LogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LogoPainter old) => old.color != color;
+  bool shouldRepaint(_LogoPainter old) =>
+      old.color != color || old.showSlogan != showSlogan;
 }

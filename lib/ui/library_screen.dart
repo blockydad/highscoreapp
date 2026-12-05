@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../store.dart';
@@ -75,7 +77,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Future<void> _openSystem(SystemSummary s) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SystemGamesScreen(store: widget.store, system: s.system),
+        builder: (_) =>
+            SystemGamesScreen(store: widget.store, system: s.system),
       ),
     );
     await _load();
@@ -88,10 +91,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         toolbarHeight: 64,
-        title: const SizedBox(height: 44, child: GameJournalLogo()),
-        actions: [
-          SettingsScreen.cog(context, widget.store),
-        ],
+        title: const SizedBox(height: 44, child: AttractModeLogo()),
+        actions: [SettingsScreen.cog(context, widget.store)],
       ),
       body: Stack(
         fit: StackFit.expand,
@@ -105,6 +106,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
             const EmptyJournalHint()
           else if (_systems.isNotEmpty)
             SystemCarousel(systems: _systems, onOpen: _openSystem),
+          if (_loaded)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final h = constraints.maxHeight;
+                // Centred between the title bar and the top of the cards
+                // (or of the empty-journal message).
+                final space = _systems.isEmpty
+                    ? EmptyJournalHint.messageTopFor(h)
+                    : SystemCarousel.cardTopFor(h);
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    height: space,
+                    child: const Center(child: GameJournalHeading()),
+                  ),
+                );
+              },
+            ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -121,17 +140,86 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 }
 
+/// "Game Journal" between two glowing electric-blue rules: the heading over
+/// the home carousel, so "Back to Journal" always has a place to return to.
+class GameJournalHeading extends StatelessWidget {
+  const GameJournalHeading({super.key});
+
+  static const Color _blue = Color(0xFF7FE3FF);
+
+  @override
+  Widget build(BuildContext context) {
+    Widget rule() => Expanded(
+      child: Container(
+        height: 2,
+        decoration: BoxDecoration(
+          color: _blue,
+          boxShadow: [
+            BoxShadow(color: _blue.withValues(alpha: 0.6), blurRadius: 6),
+          ],
+        ),
+      ),
+    );
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              rule(),
+              // Shrinks rather than overflows on very narrow screens, always
+              // leaving some rule either side.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: math.max(0, constraints.maxWidth - 48),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14),
+                    child: Text(
+                      'Game Journal',
+                      style: TextStyle(
+                        fontFamily: 'Righteous',
+                        fontSize: 26,
+                        height: 1.0,
+                        color: Colors.white,
+                        shadows: [
+                          Shadow(
+                            color: Color(0xCC000000),
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              rule(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Fresh-install home: a message on the wood with a glowing arrow curving
 /// down to the add button in the lower right.
 class EmptyJournalHint extends StatelessWidget {
   const EmptyJournalHint({super.key});
+
+  /// Top of the message box on a home screen body [height] tall.
+  static double messageTopFor(double height) => height * 0.26;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        final messageTop = size.height * 0.26;
+        final messageTop = messageTopFor(size.height);
         return Stack(
           children: [
             Positioned.fill(
@@ -212,11 +300,15 @@ class _HintArrowPainter extends CustomPainter {
     final normal = Offset(-unit.dy, unit.dx);
     const head = 16.0;
     final tip = Path()
-      ..moveTo(end.dx - unit.dx * head + normal.dx * head * 0.6,
-          end.dy - unit.dy * head + normal.dy * head * 0.6)
+      ..moveTo(
+        end.dx - unit.dx * head + normal.dx * head * 0.6,
+        end.dy - unit.dy * head + normal.dy * head * 0.6,
+      )
       ..lineTo(end.dx, end.dy)
-      ..lineTo(end.dx - unit.dx * head - normal.dx * head * 0.6,
-          end.dy - unit.dy * head - normal.dy * head * 0.6);
+      ..lineTo(
+        end.dx - unit.dx * head - normal.dx * head * 0.6,
+        end.dy - unit.dy * head - normal.dy * head * 0.6,
+      );
     for (final (blur, opacity) in [(8.0, 0.6), (0.0, 1.0)]) {
       final paint = Paint()
         ..style = PaintingStyle.stroke
@@ -224,8 +316,9 @@ class _HintArrowPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..color = _blue.withValues(alpha: opacity)
-        ..maskFilter =
-            blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null;
+        ..maskFilter = blur > 0
+            ? MaskFilter.blur(BlurStyle.normal, blur)
+            : null;
       canvas.drawPath(path, paint);
       canvas.drawPath(tip, paint);
     }

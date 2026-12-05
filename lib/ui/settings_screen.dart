@@ -217,7 +217,7 @@ class SettingsScreen extends StatelessWidget {
               leading: Icon(Icons.info_outline),
               title: Text('About'),
               subtitle: Text(
-                'Game Journal — a private high score journal for classic games. Data is stored locally on this device.',
+                'Attract Mode — a private high score journal for classic games. Data is stored locally on this device.',
               ),
             ),
           ],

@@ -33,8 +33,8 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(GameJournalLogo), findsOneWidget);
-    expect(find.bySemanticsLabel('Game Journal'), findsOneWidget);
+    expect(find.byType(AttractModeLogo), findsOneWidget);
+    expect(find.bySemanticsLabel('Attract Mode'), findsOneWidget);
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
     expect(scaffold.backgroundColor, Colors.black);
     expect(
@@ -55,6 +55,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1200));
     await tester.pumpAndSettle();
     expect(find.text('HOME'), findsOneWidget);
-    expect(find.byType(GameJournalLogo), findsNothing);
+    expect(find.byType(AttractModeLogo), findsNothing);
   });
 }
