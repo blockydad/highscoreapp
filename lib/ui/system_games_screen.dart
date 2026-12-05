@@ -5,6 +5,7 @@ import '../models.dart';
 import '../store.dart';
 import 'add_game_sheet.dart';
 import 'add_score_sheet.dart';
+import 'card_logo_sheet.dart';
 import 'game_detail_screen.dart';
 import 'journal_icon.dart';
 import 'settings_screen.dart';
@@ -165,7 +166,14 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(system.name),
-        actions: [SettingsScreen.cog(context, widget.store)],
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.style),
+            tooltip: 'Card logo',
+            onPressed: () => editCardLogo(context, widget.store, system),
+          ),
+          SettingsScreen.cog(context, widget.store),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(6),
           child: accentBar(system.accentColors, height: 6),

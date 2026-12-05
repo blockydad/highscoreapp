@@ -19,6 +19,9 @@ class _FakeRepo extends AppRepository {
   _FakeRepo() : super(_FakeDb());
 
   @override
+  Future<Map<int, int>> gamesPerSystem() async => const {};
+
+  @override
   Future<List<RetroSystem>> getSystems() async => [
         RetroSystem(
           id: 1,
