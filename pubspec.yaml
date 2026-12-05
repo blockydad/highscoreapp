@@ -38,3 +38,8 @@ flutter:
     - family: Righteous
       fonts:
         - asset: assets/fonts/Righteous-Regular.ttf
+    # EightBit Atari-Regular by Steve Boswell (a8bit/EightBit-Atari-Fonts),
+    # SIL Open Font License 1.1 (assets/fonts/EightBitAtari-OFL.txt)
+    - family: EightBitAtari
+      fonts:
+        - asset: assets/fonts/EightBitAtari-Regular.ttf
