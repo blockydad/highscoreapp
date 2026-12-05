@@ -20,6 +20,7 @@ import 'package:highscoreapp/theme.dart';
 import 'package:highscoreapp/ui/card_logo_sheet.dart';
 import 'package:highscoreapp/ui/game_detail_screen.dart';
 import 'package:highscoreapp/ui/library_screen.dart';
+import 'package:highscoreapp/ui/logo.dart';
 import 'package:highscoreapp/ui/premium.dart';
 import 'package:highscoreapp/ui/request_system_sheet.dart';
 import 'package:highscoreapp/ui/settings_screen.dart';
@@ -440,5 +441,85 @@ void main() {
     await tester.pumpWidget(app(SettingsScreen(store: s!)));
     await shot(tester, '12-settings-free');
   });
+
+  for (final (name, lines, accent, right) in [
+    ('e-logged-left', [['Your', 'scores,', 'attractively'], ['logged.']], {'attractively'}, false),
+    ('e-final', [['Your', 'scores,', 'attractively'], ['logged.']], <String>{}, false),
+    ('f-logged-right', [['Your', 'scores,', 'attractively'], ['logged.']], {'attractively'}, true),
+  ]) {
+    testWidgets('slogan $name', (tester) async {
+      await setup(tester);
+      await tester.pumpWidget(app(Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(fit: StackFit.expand, children: [
+          const Image(image: AssetImage('assets/images/burl.jpg'), fit: BoxFit.cover),
+          const ColoredBox(color: Color(0x26000000)),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                radius: 0.75,
+                colors: [Color(0xB0000000), Color(0x00000000)],
+              ),
+            ),
+          ),
+          Center(
+            child: FractionallySizedBox(
+              widthFactor: 0.76,
+              child: AttractModeLogo(
+                showSlogan: true,
+                sloganLines: lines,
+                accentWords: accent,
+                rightAlignLastLine: right,
+              ),
+            ),
+          ),
+        ]),
+      )));
+      await tester.runAsync(() => precacheImage(
+          const AssetImage('assets/images/burl.jpg'),
+          tester.element(find.byType(Scaffold))));
+      await shot(tester, 'slogan-$name');
+    });
+  }
+
+  for (final (name, lines, accent) in [
+    ('a-one-line', [['Your', 'scores,', 'attractively', 'logged.']], <String>{}),
+    ('b-one-line-blue', [['Your', 'scores,', 'attractively', 'logged.']], {'attractively'}),
+    ('c-two-lines', [['Your', 'scores,'], ['attractively', 'logged.']], <String>{}),
+    ('d-two-lines-blue', [['Your', 'scores,'], ['attractively', 'logged.']], {'attractively'}),
+  ]) {
+    testWidgets('slogan $name', (tester) async {
+      await setup(tester);
+      await tester.pumpWidget(app(Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(fit: StackFit.expand, children: [
+          const Image(image: AssetImage('assets/images/burl.jpg'), fit: BoxFit.cover),
+          const ColoredBox(color: Color(0x26000000)),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                radius: 0.75,
+                colors: [Color(0xB0000000), Color(0x00000000)],
+              ),
+            ),
+          ),
+          Center(
+            child: FractionallySizedBox(
+              widthFactor: 0.76,
+              child: AttractModeLogo(
+                showSlogan: true,
+                sloganLines: lines,
+                accentWords: accent,
+              ),
+            ),
+          ),
+        ]),
+      )));
+      await tester.runAsync(() => precacheImage(
+          const AssetImage('assets/images/burl.jpg'),
+          tester.element(find.byType(Scaffold))));
+      await shot(tester, 'slogan-$name');
+    });
+  }
 }
 
