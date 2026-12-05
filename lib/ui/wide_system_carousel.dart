@@ -83,7 +83,8 @@ class _VerticalSystemCarouselState extends State<VerticalSystemCarousel> {
         final fraction = (extent / constraints.maxHeight).clamp(0.1, 1.0);
         final controller = _controllerFor(fraction);
         return ShaderMask(
-          // Cards fade out at the top and bottom edges.
+          // Cards fade out before they reach the heading above, and just at
+          // the very bottom of the screen.
           shaderCallback: (rect) => const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -93,7 +94,7 @@ class _VerticalSystemCarouselState extends State<VerticalSystemCarousel> {
               Color(0xFFFFFFFF),
               Color(0x00FFFFFF),
             ],
-            stops: [0, 0.07, 0.93, 1],
+            stops: [0, 0.14, 0.96, 1],
           ).createShader(rect),
           blendMode: BlendMode.dstIn,
           child: PageView.builder(
@@ -103,7 +104,9 @@ class _VerticalSystemCarouselState extends State<VerticalSystemCarousel> {
             pageSnapping: false,
             physics: MomentumPagePhysics(viewportFraction: fraction),
             itemCount: n,
-            clipBehavior: Clip.none,
+            // Clipped to the carousel's own area, so no card is ever drawn
+            // over the Game Journal heading.
+            clipBehavior: Clip.hardEdge,
             onPageChanged: (p) => setState(() => _page = p),
             itemBuilder: (context, i) => AnimatedBuilder(
               animation: controller,

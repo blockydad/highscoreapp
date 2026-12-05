@@ -31,7 +31,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   static const _layoutKey = 'home_layout';
 
   /// Height of the "Game Journal" band above the vertical carousel.
-  static const double _wideHeadingHeight = 76;
+  static const double _wideHeadingHeight = 88;
 
   @override
   void initState() {

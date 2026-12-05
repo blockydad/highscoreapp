@@ -212,7 +212,7 @@ void main() {
     await tester.runAsync(() => s!.prefs.setString('home_layout', 'wide'));
     await tester.pumpWidget(app(LibraryScreen(store: s!)));
     await shot(tester, '18-home-wide-cards');
-    await tester.drag(find.byKey(const Key('vertical-carousel')), const Offset(0, -260));
+    await tester.drag(find.byKey(const Key('vertical-carousel')), const Offset(0, -420));
     await shot(tester, '19-home-wide-cards-scrolled');
     await tester.runAsync(() => repo.setSystemLogo(ids['atari-2600']!, null));
   });
