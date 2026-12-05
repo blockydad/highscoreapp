@@ -205,6 +205,18 @@ void main() {
     await tester.runAsync(() => repo.setSystemLogo(ids['atari-2600']!, null));
   });
 
+  testWidgets('home wide cards', (tester) async {
+    await setup(tester);
+    await tester.runAsync(() => repo.setSystemLogo(ids['atari-2600']!, 'logos/atari-2600.png'));
+    final s = await tester.runAsync(() => store(premium: true));
+    await tester.runAsync(() => s!.prefs.setString('home_layout', 'wide'));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await shot(tester, '18-home-wide-cards');
+    await tester.drag(find.byKey(const Key('vertical-carousel')), const Offset(0, -260));
+    await shot(tester, '19-home-wide-cards-scrolled');
+    await tester.runAsync(() => repo.setSystemLogo(ids['atari-2600']!, null));
+  });
+
   testWidgets('game boy card', (tester) async {
     await setup(tester, variant: 'gb');
     await tester.runAsync(() async {
