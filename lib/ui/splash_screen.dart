@@ -78,9 +78,44 @@ class _SplashScreenState extends State<SplashScreen>
             Center(
               child: FractionallySizedBox(
                 widthFactor: 0.76,
-                child: const GameJournalLogo(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    GameJournalLogo(),
+                    SizedBox(height: 22),
+                    FractionallySizedBox(widthFactor: 0.92, child: _Slogan()),
+                  ],
+                ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Your scores, simply logged." in the Atari 8-bit system font, scaled to
+/// sit just inside the logo's width.
+class _Slogan extends StatelessWidget {
+  const _Slogan();
+
+  static const String text = 'Your scores, simply logged.';
+
+  @override
+  Widget build(BuildContext context) {
+    return const FittedBox(
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+          fontFamily: 'EightBitAtari',
+          fontSize: 16,
+          height: 1.0,
+          color: Color(0xF2FFFFFF),
+          shadows: [
+            Shadow(color: Color(0xCC000000), offset: Offset(0, 1.5)),
           ],
         ),
       ),
