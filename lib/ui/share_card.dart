@@ -295,8 +295,15 @@ class ShareCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      AttractModeLogo.slogan,
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: 'Your scores, '),
+                        TextSpan(
+                          text: 'attractively',
+                          style: TextStyle(color: AttractModeLogo.electricBlue),
+                        ),
+                        TextSpan(text: ' logged.'),
+                      ]),
                       maxLines: 1,
                       softWrap: false,
                       style: TextStyle(

@@ -38,6 +38,9 @@ class AttractModeLogo extends StatelessWidget {
   static const String name = 'Attract Mode';
   static const String slogan = 'Your scores, attractively logged.';
 
+  /// The line art's electric blue, also used to accent the slogan.
+  static const Color electricBlue = _LogoPainter.electricBlue;
+
   @override
   Widget build(BuildContext context) {
     final painter = _LogoPainter(
