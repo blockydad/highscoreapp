@@ -60,12 +60,7 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
   }
 
   Future<void> _openAddGame() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) =>
-          AddGameSheet(store: widget.store, initialSystemId: widget.system.id),
-    );
+    await openAddGame(context, widget.store, systemId: widget.system.id);
     await _load();
   }
 

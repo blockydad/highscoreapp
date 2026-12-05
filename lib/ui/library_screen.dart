@@ -67,11 +67,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _openAddGame() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => AddGameSheet(store: widget.store),
-    );
+    await openAddGame(context, widget.store);
     await _load();
   }
 

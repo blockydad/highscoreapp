@@ -2,8 +2,46 @@ import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models.dart';
+import '../services/libretro_boxart_service.dart';
+import '../services/plan_limits.dart';
 import '../store.dart';
+import 'premium.dart';
 import 'widgets.dart';
+
+/// Opens the add-game sheet, or the upgrade prompt first when the free plan
+/// can't take another game ([systemId] is the system being added to, if
+/// known).
+Future<void> openAddGame(
+  BuildContext context,
+  AppStore store, {
+  int? systemId,
+}) async {
+  if (!store.isPremium) {
+    final perSystem = await store.repo.gamesPerSystem();
+    final target = systemId ?? PlanLimits.homeSystem(perSystem);
+    final block = target == null
+        ? (perSystem.length > FreePlan.maxSystems
+            ? LimitBlock.systemLimit
+            : LimitBlock.none)
+        : PlanLimits.checkAddGame(
+            premium: false,
+            gamesPerSystem: perSystem,
+            systemId: target,
+          );
+    if (block != LimitBlock.none) {
+      if (context.mounted) {
+        await showUpgradePrompt(context, store, featureForBlock(block));
+      }
+      if (!store.isPremium) return;
+    }
+  }
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => AddGameSheet(store: store, initialSystemId: systemId),
+  );
+}
 
 class AddGameSheet extends StatefulWidget {
   const AddGameSheet({
@@ -31,15 +69,25 @@ class _AddGameSheetState extends State<AddGameSheet> {
   List<RetroSystem> _systems = [];
   RetroSystem? _system;
   bool _busy = false;
+  Map<int, int> _perSystem = {};
 
   @override
   void initState() {
     super.initState();
-    widget.store.repo.getSystems().then((systems) {
+    Future.wait([
+      widget.store.repo.getSystems(),
+      widget.store.repo.gamesPerSystem(),
+    ]).then((r) {
+      final systems = r[0] as List<RetroSystem>;
       if (mounted) {
         setState(() {
           _systems = systems;
-          final preset = widget.game?.systemId ?? widget.initialSystemId;
+          _perSystem = r[1] as Map<int, int>;
+          final preset = widget.game?.systemId ??
+              widget.initialSystemId ??
+              (widget.store.isPremium
+                  ? null
+                  : PlanLimits.homeSystem(_perSystem));
           _system = preset != null
               ? systems.where((s) => s.id == preset).firstOrNull
               : null;
@@ -49,10 +97,35 @@ class _AddGameSheetState extends State<AddGameSheet> {
     });
   }
 
-  void _premiumSnack() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('This feature requires a premium subscription.')),
-    );
+  /// Free plan: whether picking [s] here would go over the limits.
+  LimitBlock _blockFor(RetroSystem s) {
+    final editing = widget.game;
+    return editing == null
+        ? PlanLimits.checkAddGame(
+            premium: widget.store.isPremium,
+            gamesPerSystem: _perSystem,
+            systemId: s.id,
+          )
+        : PlanLimits.checkMoveGame(
+            premium: widget.store.isPremium,
+            gamesPerSystem: _perSystem,
+            fromSystemId: editing.systemId,
+            toSystemId: s.id,
+          );
+  }
+
+  Future<void> _onSystemChanged(RetroSystem? s) async {
+    if (s == null) return;
+    final block = _blockFor(s);
+    if (block == LimitBlock.systemLimit) {
+      await showUpgradePrompt(context, widget.store, PremiumFeature.systems);
+      if (!mounted) return;
+      if (!widget.store.isPremium) {
+        setState(() {}); // Rebuild to snap the dropdown back.
+        return;
+      }
+    }
+    setState(() => _system = s);
   }
 
   Future<void> _fetchBoxArt() async {
@@ -64,34 +137,55 @@ class _AddGameSheetState extends State<AddGameSheet> {
       );
       return;
     }
-    if (!widget.store.isPremium) {
-      _premiumSnack();
+    if (!await requirePremium(context, widget.store, PremiumFeature.boxArt)) {
       return;
     }
-    if (!widget.store.screenscraper.isConfigured) {
+    if (!mounted) return;
+    final ss = widget.store.screenscraper;
+    final useScreenScraper = ss.isConfigured;
+    if (!useScreenScraper && !LibretroBoxArtService.supports(system.seedKey)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ScreenScraper credentials are not configured.')),
+        SnackBar(
+          content: Text(
+            "Box art lookup isn't available for ${system.name} yet. "
+            'Add a picture from your photos instead.',
+          ),
+        ),
       );
       return;
     }
     setState(() => _busy = true);
     try {
-      final path = await widget.store.screenscraper.fetchAndCacheBoxArt(
-        systemId: system.screenscraperId,
-        query: name,
-      );
+      final path = useScreenScraper
+          ? await ss.fetchAndCacheBoxArt(
+              systemId: system.screenscraperId,
+              query: name,
+            )
+          : await widget.store.libretro.fetchAndCacheBoxArt(
+              systemKey: system.seedKey!,
+              query: name,
+            );
       if (mounted) {
         setState(() => _boxArtPath = path);
         if (path == null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No box art found for that name.')),
+            const SnackBar(
+              content: Text(
+                'No box art found for that name. Try the full title as it '
+                'appears on the box.',
+              ),
+            ),
           );
         }
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Box art fetch failed: $e')),
+          SnackBar(
+            content: Text(
+              'Box art fetch failed: ${e.toString().replaceFirst('Bad state: ', '')}',
+            ),
+          ),
         );
       }
     } finally {
@@ -114,6 +208,11 @@ class _AddGameSheetState extends State<AddGameSheet> {
         const SnackBar(content: Text('Enter a game name and pick a system.')),
       );
       return;
+    }
+    final block = _blockFor(system);
+    if (block != LimitBlock.none) {
+      await showUpgradePrompt(context, widget.store, featureForBlock(block));
+      if (!mounted || !widget.store.isPremium) return;
     }
     setState(() => _busy = true);
     final editing = widget.game;
@@ -166,7 +265,7 @@ class _AddGameSheetState extends State<AddGameSheet> {
             DropdownButtonFormField<RetroSystem>(
               // Systems load asynchronously; re-create the field once they
               // arrive so it shows the right initial system.
-              key: ValueKey(_systems.length),
+              key: ValueKey('${_systems.length}-${_system?.id}'),
               initialValue: _system,
               isExpanded: true,
               decoration: const InputDecoration(
@@ -177,11 +276,25 @@ class _AddGameSheetState extends State<AddGameSheet> {
                   .map(
                     (s) => DropdownMenuItem(
                       value: s,
-                      child: Text(s.name, overflow: TextOverflow.ellipsis),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              s.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (_blockFor(s) == LimitBlock.systemLimit)
+                            const Padding(
+                              padding: EdgeInsets.only(left: 8),
+                              child: Icon(Icons.lock, size: 16),
+                            ),
+                        ],
+                      ),
                     ),
                   )
                   .toList(),
-              onChanged: (s) => setState(() => _system = s),
+              onChanged: _onSystemChanged,
             ),
             const SizedBox(height: 12),
             Row(
@@ -200,7 +313,11 @@ class _AddGameSheetState extends State<AddGameSheet> {
                     children: [
                       FilledButton.tonalIcon(
                         onPressed: _busy ? null : _fetchBoxArt,
-                        icon: const Icon(Icons.cloud_download),
+                        icon: Icon(
+                          widget.store.isPremium
+                              ? Icons.cloud_download
+                              : Icons.lock,
+                        ),
                         label: const Text('Fetch box art'),
                       ),
                       const SizedBox(height: 8),
