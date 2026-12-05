@@ -178,4 +178,30 @@ void main() {
     expect(all.map((r) => r.name), ['Atari Lynx', 'Sega Genesis']);
     expect(all.last.details, 'Mega Drive outside the US');
   });
+
+  test('a system request opens a pre-filled email', () async {
+    Uri? opened;
+    final service = SystemRequestService(
+      prefs: MemoryPrefs(),
+      launcher: (uri) async {
+        opened = uri;
+        return true;
+      },
+    );
+    final ok = await service.send(
+      SystemRequest(
+        name: 'Atari Lynx',
+        details: 'The handheld',
+        createdAt: DateTime(2026, 12, 5),
+      ),
+    );
+    expect(ok, isTrue);
+    expect(opened!.scheme, 'mailto');
+    expect(opened!.path, SystemRequestService.address);
+    final q = opened!.query;
+    expect(Uri.decodeComponent(q), contains('subject=Attract Mode system request: Atari Lynx'));
+    expect(Uri.decodeComponent(q), contains('The handheld'));
+    expect(q, isNot(contains('+')));
+    expect((await service.pending()).single.name, 'Atari Lynx');
+  });
 }

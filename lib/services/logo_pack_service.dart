@@ -27,6 +27,16 @@ class LogoPackService {
   static const String manifest = 'pack.json';
   static const String format = 'attract-mode-logo-pack';
 
+  /// True for a logo pack (as opposed to a backup or anything else).
+  static bool isLogoPack(List<int> bytes) {
+    try {
+      final a = ZipDecoder().decodeBytes(bytes);
+      return a.findFile(manifest) != null && a.findFile('backup.json') == null;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<int> importFrom(String path) =>
       importBytes(File(path).readAsBytesSync());
 

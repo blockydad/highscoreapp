@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,6 +62,23 @@ class SettingsScreen extends StatelessWidget {
     );
     if (result == null || result.files.single.path == null) return;
     if (!context.mounted) return;
+    // A logo pack picked here only adds card logos; games and scores are
+    // left alone. (Logo packs have no menu item of their own yet.)
+    final path = result.files.single.path!;
+    final bytes = await File(path).readAsBytes();
+    if (LogoPackService.isLogoPack(bytes)) {
+      try {
+        final n = await LogoPackService(store.repo).importBytes(bytes);
+        await store.reload();
+        if (context.mounted) {
+          _snack(context, 'Card logos set for $n system${n == 1 ? '' : 's'}.');
+        }
+      } catch (e) {
+        if (context.mounted) _snack(context, 'Logo import failed: ${_plain(e)}');
+      }
+      return;
+    }
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -108,34 +127,6 @@ class SettingsScreen extends StatelessWidget {
   void _snack(BuildContext context, String text) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-    }
-  }
-
-  Future<void> _importLogoPack(BuildContext context) async {
-    if (!await requirePremium(context, store, PremiumFeature.customLogo)) {
-      return;
-    }
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['zip'],
-    );
-    final path = result?.files.single.path;
-    if (path == null) return;
-    try {
-      final n = await LogoPackService(store.repo).importFrom(path);
-      await store.reload();
-      if (context.mounted) {
-        _snack(
-          context,
-          n == 0
-              ? 'No logos in that pack matched your systems.'
-              : 'Logo pack applied to $n system${n == 1 ? '' : 's'}.',
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        _snack(context, 'Logo pack import failed: ${_plain(e)}');
-      }
     }
   }
 
@@ -412,21 +403,6 @@ class SettingsScreen extends StatelessWidget {
             ),
             _cloudSection(context),
             const Divider(),
-            ListTile(
-              leading: Icon(store.isPremium ? Icons.style : Icons.lock),
-              title: const Row(
-                children: [
-                  Flexible(child: Text('Import logo pack')),
-                  SizedBox(width: 8),
-                  PremiumTag(small: true),
-                ],
-              ),
-              subtitle: const Text(
-                'Put logos on many system cards at once from a pack file. '
-                'To set one card, open its system and tap the logo button.',
-              ),
-              onTap: () => _importLogoPack(context),
-            ),
             ListTile(
               leading: Icon(store.isPremium ? Icons.add_box : Icons.lock),
               title: const Row(

@@ -10,15 +10,19 @@ Future<void> openRequestSystem(BuildContext context, AppStore store) async {
     return;
   }
   if (!context.mounted) return;
-  final sent = await showModalBottomSheet<bool>(
+  final opened = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     builder: (_) => RequestSystemSheet(store: store),
   );
-  if (sent == true && context.mounted) {
+  if (opened == false && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text("Thanks! Your request is saved. We'll look at adding it."),
+        duration: Duration(seconds: 8),
+        content: Text(
+          'No email app found. Send your request to '
+          '${SystemRequestService.address}.',
+        ),
       ),
     );
   }
@@ -55,14 +59,14 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
     }
     setState(() => _busy = true);
     final details = _details.text.trim();
-    await widget.store.systemRequests.submit(
+    final opened = await widget.store.systemRequests.send(
       SystemRequest(
         name: name,
         details: details.isEmpty ? null : details,
         createdAt: DateTime.now(),
       ),
     );
-    if (mounted) Navigator.of(context).pop(true);
+    if (mounted) Navigator.of(context).pop(opened);
   }
 
   @override
@@ -94,7 +98,8 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
               const SizedBox(height: 6),
               Text(
                 "Missing a system you play? Tell us which one and we'll look "
-                'at adding it, with its own card and colors.',
+                'at adding it, with its own card and colors. This opens your '
+                'email app with the request filled in.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 14),
@@ -125,7 +130,7 @@ class _RequestSystemSheetState extends State<RequestSystemSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _busy ? null : _submit,
-                  child: const Text('Send request'),
+                  child: const Text('Write email'),
                 ),
               ),
             ],

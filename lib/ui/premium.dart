@@ -66,8 +66,7 @@ extension PremiumFeatureText on PremiumFeature {
         PremiumFeature.shareCard =>
           'Premium turns any score into a styled card to post or send.',
         PremiumFeature.customLogo =>
-          'Premium lets you put your own logo on any system card, one at a '
-              'time or from a logo pack.',
+          'Premium lets you put your own logo on any system card.',
         PremiumFeature.cloudBackup =>
           'Premium backs your journal up to your own Google Drive whenever '
               'it changes.',
@@ -202,17 +201,21 @@ class PaywallScreen extends StatefulWidget {
 class _PaywallScreenState extends State<PaywallScreen> {
   bool _busy = false;
 
-  static const _features = [
-    (PremiumFeature.systems, 'Every system, unlimited games',
-        'Free: 1 system and ${FreePlan.maxGames} games'),
-    (PremiumFeature.boxArt, 'Box art fetch', 'Find covers by game name'),
-    (PremiumFeature.screenshots, 'Screenshots on scores', 'Proof, for the haters'),
-    (PremiumFeature.stats, 'Score history charts', 'Watch your best climb'),
-    (PremiumFeature.shareCard, 'Share cards', 'Post a score in style'),
-    (PremiumFeature.customLogo, 'Your own system logos', 'One by one or a pack'),
-    (PremiumFeature.cloudBackup, 'Automatic backup', 'To your Google Drive'),
-    (PremiumFeature.requestSystem, 'Request a new system',
-        'Missing one? Ask for it'),
+  /// Free vs Premium, side by side. A null feature is in both plans.
+  static const List<_Row> _rows = [
+    _Row(PremiumFeature.systems, 'Systems', free: '1', premium: 'All'),
+    _Row(PremiumFeature.games, 'Games', free: '${FreePlan.maxGames}', premium: 'Unlimited'),
+    _Row(null, 'Scores, modes and difficulty'),
+    _Row(null, 'Box art from your photos'),
+    _Row(null, 'Backup file on your phone'),
+    _Row(PremiumFeature.boxArt, 'Box art fetch'),
+    _Row(PremiumFeature.screenshots, 'Screenshots on scores',
+        sub: 'Proof, for the haters'),
+    _Row(PremiumFeature.stats, 'Score history charts'),
+    _Row(PremiumFeature.shareCard, 'Share cards'),
+    _Row(PremiumFeature.customLogo, 'Your own card logos'),
+    _Row(PremiumFeature.cloudBackup, 'Automatic Google Drive backup'),
+    _Row(PremiumFeature.requestSystem, 'Request a new system'),
   ];
 
   Future<void> _buy() async {
@@ -288,16 +291,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 const Center(child: InsertCoin()),
                 const SizedBox(height: 16),
                 _Panel(
-                  child: Column(
-                    children: [
-                      for (final (f, title, sub) in _features)
-                        _FeatureRow(
-                          icon: f.icon,
-                          title: title,
-                          subtitle: sub,
-                          highlighted: f == widget.highlight,
-                        ),
-                    ],
+                  child: _ComparisonTable(
+                    rows: _rows,
+                    highlight: widget.highlight,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -433,56 +429,130 @@ class _Panel extends StatelessWidget {
   }
 }
 
-class _FeatureRow extends StatelessWidget {
-  const _FeatureRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    this.highlighted = false,
-  });
+class _Row {
+  const _Row(this.feature, this.label, {this.sub, this.free, this.premium});
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool highlighted;
+  final PremiumFeature? feature;
+  final String label;
+  final String? sub;
+
+  /// Text for the Free / Premium cells; otherwise a check or a dash.
+  final String? free;
+  final String? premium;
+}
+
+class _ComparisonTable extends StatelessWidget {
+  const _ComparisonTable({required this.rows, this.highlight});
+
+  final List<_Row> rows;
+  final PremiumFeature? highlight;
+
+  static const double _freeCol = 58;
+  static const double _premiumCol = 88;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-      decoration: highlighted
-          ? BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: neonBlue.withValues(alpha: 0.7)),
-              color: neonBlue.withValues(alpha: 0.08),
-            )
-          : null,
-      child: Row(
-        children: [
-          NeonIcon(icon, size: 24),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    Widget head(String t, Color c, double w) => SizedBox(
+          width: w,
+          child: Text(
+            t,
+            maxLines: 1,
+            softWrap: false,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'EightBitAtari',
+              fontSize: 9,
+              color: c,
+              shadows: c == neonBlue
+                  ? const [Shadow(color: neonBlue, blurRadius: 6)]
+                  : null,
+            ),
+          ),
+        );
+    Widget cell(String? text, bool included, bool premiumCol) => SizedBox(
+          width: premiumCol ? _premiumCol : _freeCol,
+          child: Center(
+            child: text != null
+                ? Text(
+                    text,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Righteous',
+                      fontSize: 14,
+                      color: premiumCol ? neonBlue : Colors.white70,
+                    ),
+                  )
+                : included
+                    ? (premiumCol
+                        ? const NeonIcon(Icons.check_circle, size: 20)
+                        : const Icon(
+                            Icons.check_circle_outline,
+                            size: 20,
+                            color: Colors.white60,
+                          ))
+                    : const Text(
+                        '–',
+                        style: TextStyle(fontSize: 16, color: Colors.white30),
+                      ),
+          ),
+        );
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(
+            children: [
+              const Expanded(child: SizedBox()),
+              head('FREE', Colors.white60, _freeCol),
+              head('PREMIUM', neonBlue, _premiumCol),
+            ],
+          ),
+        ),
+        for (final r in rows)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              color: r.feature != null && r.feature == highlight
+                  ? neonBlue.withValues(alpha: 0.12)
+                  : null,
+              border: r.feature != null && r.feature == highlight
+                  ? Border.all(color: neonBlue.withValues(alpha: 0.7))
+                  : const Border(
+                      top: BorderSide(color: Colors.white10),
+                    ),
+            ),
+            child: Row(
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: 'Righteous',
-                    fontSize: 16,
-                    color: Colors.white,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        r.label,
+                        style: const TextStyle(
+                          fontFamily: 'Righteous',
+                          fontSize: 14.5,
+                          color: Colors.white,
+                        ),
+                      ),
+                      if (r.sub != null)
+                        Text(
+                          r.sub!,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Colors.white54,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                Text(
-                  subtitle,
-                  style: const TextStyle(fontSize: 12.5, color: Colors.white60),
-                ),
+                cell(r.free, r.feature == null, false),
+                cell(r.premium, true, true),
               ],
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }

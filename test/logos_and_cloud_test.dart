@@ -69,6 +69,11 @@ void main() {
       ),
     );
     expect(n, 2);
+    expect(LogoPackService.isLogoPack(pack({'c64': pngBytes(2)})), isTrue);
+    expect(
+      LogoPackService.isLogoPack(await BackupService(repo).buildZip()),
+      isFalse,
+    );
     final atari = await repo.getSystem(await systemId(repo, 'atari-2600'));
     expect(MediaPaths.existingFile(atari!.customLogoPath)!.readAsBytesSync(),
         pngBytes(1));

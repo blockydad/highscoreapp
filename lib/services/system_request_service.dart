@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import 'prefs.dart';
 
 /// A premium user's request to add a system the app doesn't list yet.
@@ -29,14 +31,47 @@ class SystemRequest {
       );
 }
 
-/// Keeps "Request a new system" submissions. How they reach the developer
-/// isn't decided yet, so for now each request is kept on the phone, queued
-/// for sending once delivery is switched on.
+/// "Request a new system": opens the user's email app with a request to the
+/// developer filled in. A copy is kept on the phone too.
 class SystemRequestService {
-  SystemRequestService({Prefs? prefs}) : prefs = prefs ?? DevicePrefs();
+  SystemRequestService({Prefs? prefs, Future<bool> Function(Uri)? launcher})
+      : prefs = prefs ?? DevicePrefs(),
+        _launch = launcher ??
+            ((uri) => launchUrl(uri, mode: LaunchMode.externalApplication));
 
   final Prefs prefs;
+  final Future<bool> Function(Uri) _launch;
   static const _key = 'system_requests';
+
+  /// Where requests go.
+  static const String address = 'jk.lowery@yahoo.com';
+
+  static Uri emailFor(SystemRequest r) => Uri(
+        scheme: 'mailto',
+        path: address,
+        // Uri encodes spaces in a query as '+', which some mail apps show
+        // literally, so build the query by hand with %20.
+        query: [
+          'subject=${Uri.encodeComponent('Attract Mode system request: ${r.name}')}',
+          'body=${Uri.encodeComponent([
+            'Please add this system to Attract Mode:',
+            '',
+            r.name,
+            if (r.details != null) ...['', r.details!],
+          ].join('\n'))}',
+        ].join('&'),
+      );
+
+  /// Saves the request and opens the email app. Returns false when no email
+  /// app could be opened.
+  Future<bool> send(SystemRequest r) async {
+    await submit(r);
+    try {
+      return await _launch(emailFor(r));
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<List<SystemRequest>> pending() async {
     final raw = await prefs.getString(_key);
