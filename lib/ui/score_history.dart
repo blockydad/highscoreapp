@@ -113,7 +113,7 @@ class _ScoreHistoryPanelState extends State<ScoreHistoryPanel> {
                   ),
                 ),
               ),
-              if (!premium) const PremiumTag(small: true),
+              if (!premium) const PremiumTag(small: true, color: neonBlue),
             ],
           ),
           const SizedBox(height: 10),
@@ -372,7 +372,11 @@ class ScoreChartPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: s,
-        style: TextStyle(fontSize: size, color: Colors.white54),
+        style: TextStyle(
+          fontFamily: 'Righteous',
+          fontSize: size,
+          color: Colors.white54,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

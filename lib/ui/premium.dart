@@ -156,7 +156,7 @@ class UpgradePromptSheet extends StatelessWidget {
               style: const TextStyle(fontSize: 15, color: Colors.white70),
             ),
             const SizedBox(height: 18),
-            const PremiumTag(),
+            const PremiumTag(color: neonBlue),
             const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
@@ -579,12 +579,19 @@ class NeonButton extends StatelessWidget {
 
 /// A small "PREMIUM" pill.
 class PremiumTag extends StatelessWidget {
-  const PremiumTag({super.key, this.small = false});
+  const PremiumTag({super.key, this.small = false, this.color});
 
   final bool small;
 
+  /// Defaults to electric blue on dark themes, a deeper blue on light ones.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
+    final c = color ??
+        (Theme.of(context).brightness == Brightness.dark
+            ? neonBlue
+            : const Color(0xFF007C99));
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: small ? 6 : 10,
@@ -592,7 +599,7 @@ class PremiumTag extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: neonBlue),
+        border: Border.all(color: c),
       ),
       child: Text(
         'PREMIUM',
@@ -600,7 +607,7 @@ class PremiumTag extends StatelessWidget {
           fontFamily: 'Righteous',
           fontSize: small ? 9 : 11,
           letterSpacing: 1.5,
-          color: neonBlue,
+          color: c,
         ),
       ),
     );

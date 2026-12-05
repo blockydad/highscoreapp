@@ -1,0 +1,299 @@
+// Renders the premium screens to PNGs for design review:
+//   flutter test tool/mockups/render_test.dart --dart-define=MOCK_MEDIA=/path
+// MOCK_MEDIA holds boxart/*.png and logos/*.png; output goes to MOCK_OUT.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:highscoreapp/db.dart';
+import 'package:highscoreapp/repository.dart';
+import 'package:highscoreapp/services/entitlement_service.dart';
+import 'package:highscoreapp/services/media_paths.dart';
+import 'package:highscoreapp/services/plan_limits.dart';
+import 'package:highscoreapp/services/prefs.dart';
+import 'package:highscoreapp/services/screenscraper_service.dart';
+import 'package:highscoreapp/services/storage_service.dart';
+import 'package:highscoreapp/store.dart';
+import 'package:highscoreapp/theme.dart';
+import 'package:highscoreapp/ui/card_logo_sheet.dart';
+import 'package:highscoreapp/ui/game_detail_screen.dart';
+import 'package:highscoreapp/ui/library_screen.dart';
+import 'package:highscoreapp/ui/premium.dart';
+import 'package:highscoreapp/ui/settings_screen.dart';
+import 'package:highscoreapp/ui/share_card.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+const media = String.fromEnvironment('MOCK_MEDIA');
+const out = String.fromEnvironment('MOCK_OUT');
+const sdk = String.fromEnvironment('FLUTTER_ROOT');
+final rootKey = GlobalKey();
+
+Future<void> loadFont(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final f in files) {
+    loader.addFont(
+      File(f).readAsBytes().then((b) => ByteData.view(b.buffer)),
+    );
+  }
+  await loader.load();
+}
+
+void main() {
+  sqfliteFfiInit();
+  late AppRepository repo;
+  late Map<String, int> ids;
+  late int missile;
+
+  setUpAll(() async {
+    final fonts = '$sdk/bin/cache/artifacts/material_fonts';
+    await loadFont('Righteous', ['assets/fonts/Righteous-Regular.ttf']);
+    await loadFont('EightBitAtari', ['assets/fonts/EightBitAtari-Regular.ttf']);
+    await loadFont('MaterialIcons', ['$fonts/MaterialIcons-Regular.otf']);
+    await loadFont('Roboto', ['$fonts/Roboto-Regular.ttf']);
+  });
+
+  final cache = <String, AppRepository>{};
+  Future<void> setup(WidgetTester tester, {String variant = 'a'}) async {
+    MediaPaths.setBaseForTesting(media);
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    await tester.runAsync(() async {
+      if (cache[variant] != null) {
+        repo = cache[variant]!;
+      } else {
+        final dir = Directory.systemTemp.createTempSync('mock');
+        repo = AppRepository(
+          await openAppDatabaseAt('${dir.path}/m.db', factory: databaseFactoryFfi),
+        );
+        cache[variant] = repo;
+      }
+      ids = {
+        for (final s in await repo.getSystems()) s.seedKey ?? s.name: s.id,
+      };
+      if ((await repo.getGames()).isNotEmpty) return;
+      Future<int> g(String sys, String name, [String? art]) => repo.addGame(
+            systemId: ids[sys]!,
+            name: name,
+            boxArtPath: art == null ? null : 'boxart/$art.png',
+          );
+      missile = await g('atari-2600', 'Missile Command', 'MissileCommandUSA');
+      await g('atari-2600', 'Adventure', 'AdventureUSA');
+      await g('atari-2600', 'River Raid', 'RiverRaidUSA');
+      await g('atari-2600', "Yars' Revenge", 'YarsRevengeUSA');
+      await g('atari-2600', 'Pitfall!', 'PitfallPitfallHarrysJungleAdventureUSA');
+      if (variant == 'a') {
+        await g('c64', 'Impossible Mission');
+        await g('nes', 'Contra');
+        await g('arcade', 'Galaga');
+        await g('colecovision', 'Zaxxon');
+        await g('odyssey2', 'K.C. Munchkin!');
+      }
+      final mode = await repo.getOrCreateMode(missile, 'Game 1');
+      final diff = await repo.getOrCreateDifficulty(missile, 'A');
+      for (final (d, v, m) in [
+        ('2026-01-04', 8200, true),
+        ('2026-01-19', 11900, true),
+        ('2026-02-02', 10400, false),
+        ('2026-02-20', 15350, true),
+        ('2026-03-08', 14100, true),
+        ('2026-03-30', 19800, true),
+        ('2026-04-12', 23450, true),
+        ('2026-05-02', 21900, false),
+      ]) {
+        await repo.addScore(
+          gameId: missile,
+          score: v,
+          modeId: m ? mode : null,
+          difficultyId: m ? diff : null,
+          achievedOn: d,
+        );
+      }
+    });
+  }
+
+  Future<AppStore> store({required bool premium}) async {
+    final prefs = MemoryPrefs();
+    final e = EntitlementService(backend: BetaTestStore(prefs));
+    await e.init();
+    if (premium) await e.purchasePremium();
+    return AppStore(
+      repo: repo,
+      storage: StorageService(),
+      screenscraper: ScreenscraperService(),
+      entitlements: e,
+    );
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    // Decode every image on screen.
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  Future<void> shot(WidgetTester tester, String name, {Finder? of}) async {
+    await settle(tester);
+    final target = of ?? find.byKey(rootKey);
+    final element = target.evaluate().first;
+    RenderObject? ro = element.renderObject;
+    while (ro != null && ro is! RenderRepaintBoundary) {
+      ro = ro.parent;
+    }
+    final boundary = ro! as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final img = await boundary.toImage(pixelRatio: of == null ? 2 : 3);
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('$out/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
+
+  Widget app(Widget home, {ThemeMode mode = ThemeMode.dark}) => RepaintBoundary(
+      key: rootKey,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: mode,
+        home: home,
+      ));
+
+  testWidgets('home', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await shot(tester, '1-home-righteous-titles');
+  });
+
+  testWidgets('home with custom logo', (tester) async {
+    await setup(tester, variant: 'b');
+    await tester.runAsync(() => repo.setSystemLogo(ids['atari-2600']!, 'logos/atari-2600.png'));
+    final s = await tester.runAsync(() => store(premium: true));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await shot(tester, '2-home-custom-logo');
+    await tester.runAsync(() => repo.setSystemLogo(ids['atari-2600']!, null));
+  });
+
+  testWidgets('paywall', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(PaywallScreen(store: s!, highlight: PremiumFeature.systems)));
+    await shot(tester, '3-paywall');
+  });
+
+  testWidgets('upgrade prompt', (tester) async {
+    await setup(tester, variant: 'b');
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await settle(tester);
+    final ctx = tester.element(find.byType(LibraryScreen));
+    showUpgradePrompt(ctx, s, PremiumFeature.systems);
+    await shot(tester, '4-upgrade-prompt-system-limit');
+  });
+
+  testWidgets('game limit prompt', (tester) async {
+    await setup(tester, variant: 'b');
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await settle(tester);
+    final ctx = tester.element(find.byType(LibraryScreen));
+    showUpgradePrompt(ctx, s, featureForBlock(LimitBlock.gameLimit));
+    await shot(tester, '5-upgrade-prompt-30-games');
+  });
+
+  testWidgets('game detail premium', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: true));
+    final game = (await tester.runAsync(() => repo.getGames()))!
+        .firstWhere((g) => g.name == 'Missile Command');
+    await tester.pumpWidget(app(GameDetailScreen(store: s!, gameId: game.id)));
+    await shot(tester, '6-score-history-premium');
+  });
+
+  testWidgets('game detail free', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: false));
+    final game = (await tester.runAsync(() => repo.getGames()))!
+        .firstWhere((g) => g.name == 'Missile Command');
+    await tester.pumpWidget(app(GameDetailScreen(store: s!, gameId: game.id)));
+    await shot(tester, '7-score-history-free-locked');
+  });
+
+  testWidgets('share card', (tester) async {
+    await setup(tester);
+    final games = (await tester.runAsync(() => repo.getGames()))!;
+    final game = games.firstWhere((g) => g.name == 'Missile Command');
+    final system = await tester.runAsync(() => repo.getSystem(game.systemId));
+    final scores = (await tester.runAsync(() => repo.getScores(game.id)))!;
+    await tester.pumpWidget(
+      app(
+        ShareCardScreen(
+          card: ShareCard(
+            game: game,
+            system: system,
+            score: scores.first,
+            isPersonalBest: true,
+          ),
+        ),
+      ),
+    );
+    await shot(tester, '8-share-card-screen');
+    await shot(tester, '9-share-card-image', of: find.byType(ShareCard));
+  });
+
+  testWidgets('card logo sheet', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: true));
+    final sys = (await tester.runAsync(() => repo.getSystem(ids['atari-2600']!)))!;
+    await tester.pumpWidget(app(Scaffold(
+      backgroundColor: Colors.black,
+      body: Builder(builder: (ctx) {
+        return const SizedBox.expand();
+      }),
+    )));
+    await settle(tester);
+    final ctx = tester.element(find.byType(Scaffold));
+    showDialog<void>(
+      context: ctx,
+      builder: (_) => AlertDialog(
+        title: const Text('Use this logo?'),
+        content: CardTitlePreview(
+          system: sys,
+          logo: MediaPaths.existingFile('logos/atari-2600.png'),
+        ),
+        actions: [
+          TextButton(onPressed: () {}, child: const Text('Cancel')),
+          FilledButton(onPressed: () {}, child: const Text('Use logo')),
+        ],
+      ),
+    );
+    await shot(tester, '10-card-logo-confirm');
+    expect(s, isNotNull);
+  });
+
+  testWidgets('settings', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: true));
+    await tester.pumpWidget(app(SettingsScreen(store: s!)));
+    await settle(tester);
+    await tester.tap(find.text('Beta test store tools'));
+    await shot(tester, '11-settings-premium');
+  });
+
+  testWidgets('settings free', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(SettingsScreen(store: s!)));
+    await shot(tester, '12-settings-free');
+  });
+}
+
