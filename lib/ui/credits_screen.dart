@@ -41,8 +41,6 @@ const List<Credit> photoCredits = [
       note: _commonsEdited),
   Credit('Magnavox Odyssey 2 photo', 'Evan-Amos', 'CC BY-SA 3.0',
       note: _commonsEdited),
-  Credit('NEC PC-8001mkII photo', 'Wikimedia Commons, "NEC PC-8001mkII.png"',
-      'See the file page', note: _commonsEdited),
   Credit('TI-99/4A photo', 'Rama & Musée Bolo', 'CC BY-SA 2.0 FR',
       note: _commonsEdited),
   Credit('TRS-80 Color Computer photo', 'Bilby', 'CC BY 3.0',
@@ -65,6 +63,8 @@ const List<Credit> publicDomainCredits = [
       note: 'via Wikimedia Commons'),
   Credit('Sony HitBit HB-10P photo (MSX)', 'Doppelgangland, edited by Ubcule',
       'Public domain', note: 'via Wikimedia Commons'),
+  Credit('NEC PC-8001mkII photo', 'MAME Development', 'CC0 1.0',
+      note: 'via Wikimedia Commons'),
 ];
 
 const List<Credit> fontCredits = [
