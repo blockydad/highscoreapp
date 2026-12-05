@@ -187,7 +187,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
           const Divider(height: 1),
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.only(bottom: backToJournalClearance),
+              padding: EdgeInsets.only(bottom: backToJournalPadding(context)),
               itemCount: _scores.length + 1,
               itemBuilder: (context, index) {
                 if (index == 0) {

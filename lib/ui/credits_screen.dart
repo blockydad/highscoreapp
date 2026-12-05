@@ -102,7 +102,7 @@ class CreditsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Credits')),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: backToJournalClearance),
+        padding: EdgeInsets.only(bottom: backToJournalPadding(context)),
         children: [
           header('System photos'),
           for (final c in photoCredits) tile(c),

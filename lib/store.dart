@@ -7,6 +7,7 @@ import 'services/libretro_boxart_service.dart';
 import 'services/plan_limits.dart';
 import 'services/screenscraper_service.dart';
 import 'services/storage_service.dart';
+import 'services/system_request_service.dart';
 
 class AppStore extends ChangeNotifier {
   AppStore({
@@ -16,8 +17,10 @@ class AppStore extends ChangeNotifier {
     required this.entitlements,
     LibretroBoxArtService? libretro,
     CloudBackupService? cloud,
+    SystemRequestService? systemRequests,
   })  : libretro = libretro ?? LibretroBoxArtService(storage: storage),
-        cloud = cloud ?? CloudBackupService(repo: repo);
+        cloud = cloud ?? CloudBackupService(repo: repo),
+        systemRequests = systemRequests ?? SystemRequestService();
 
   final AppRepository repo;
   final StorageService storage;
@@ -25,6 +28,7 @@ class AppStore extends ChangeNotifier {
   final LibretroBoxArtService libretro;
   final EntitlementService entitlements;
   final CloudBackupService cloud;
+  final SystemRequestService systemRequests;
 
   ThemeMode themeMode = ThemeMode.system;
 

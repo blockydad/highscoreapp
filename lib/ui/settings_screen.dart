@@ -10,6 +10,7 @@ import '../store.dart';
 import 'credits_screen.dart';
 import 'journal_icon.dart';
 import 'premium.dart';
+import 'request_system_sheet.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.store});
@@ -370,7 +371,7 @@ class SettingsScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: store,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.only(bottom: backToJournalClearance),
+          padding: EdgeInsets.only(bottom: backToJournalPadding(context)),
           children: [
             ListTile(
               leading: const Icon(Icons.palette),
@@ -425,6 +426,20 @@ class SettingsScreen extends StatelessWidget {
                 'To set one card, open its system and tap the logo button.',
               ),
               onTap: () => _importLogoPack(context),
+            ),
+            ListTile(
+              leading: Icon(store.isPremium ? Icons.add_box : Icons.lock),
+              title: const Row(
+                children: [
+                  Flexible(child: Text('Request a new system')),
+                  SizedBox(width: 8),
+                  PremiumTag(small: true),
+                ],
+              ),
+              subtitle: const Text(
+                "Missing a system you play? Ask for it and we'll look at adding it.",
+              ),
+              onTap: () => openRequestSystem(context, store),
             ),
             const Divider(),
             ListTile(

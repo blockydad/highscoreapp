@@ -19,6 +19,7 @@ enum PremiumFeature {
   shareCard,
   customLogo,
   cloudBackup,
+  requestSystem,
 }
 
 extension PremiumFeatureText on PremiumFeature {
@@ -31,6 +32,7 @@ extension PremiumFeatureText on PremiumFeature {
         PremiumFeature.shareCard => Icons.ios_share,
         PremiumFeature.customLogo => Icons.style,
         PremiumFeature.cloudBackup => Icons.cloud_sync,
+        PremiumFeature.requestSystem => Icons.add_box,
       };
 
   String get title => switch (this) {
@@ -42,6 +44,7 @@ extension PremiumFeatureText on PremiumFeature {
         PremiumFeature.shareCard => 'Share your high scores',
         PremiumFeature.customLogo => 'Make the cards yours',
         PremiumFeature.cloudBackup => 'Back up automatically',
+        PremiumFeature.requestSystem => 'Missing a system?',
       };
 
   String get body => switch (this) {
@@ -68,6 +71,9 @@ extension PremiumFeatureText on PremiumFeature {
         PremiumFeature.cloudBackup =>
           'Premium backs your journal up to your own Google Drive whenever '
               'it changes.',
+        PremiumFeature.requestSystem =>
+          'Premium members can request a system the app doesn\'t have yet, '
+              'and we\'ll look at adding it.',
       };
 }
 
@@ -200,11 +206,13 @@ class _PaywallScreenState extends State<PaywallScreen> {
     (PremiumFeature.systems, 'Every system, unlimited games',
         'Free: 1 system and ${FreePlan.maxGames} games'),
     (PremiumFeature.boxArt, 'Box art fetch', 'Find covers by game name'),
-    (PremiumFeature.screenshots, 'Screenshots on scores', 'Proof, kept private'),
+    (PremiumFeature.screenshots, 'Screenshots on scores', 'Proof, for the haters'),
     (PremiumFeature.stats, 'Score history charts', 'Watch your best climb'),
     (PremiumFeature.shareCard, 'Share cards', 'Post a score in style'),
     (PremiumFeature.customLogo, 'Your own system logos', 'One by one or a pack'),
     (PremiumFeature.cloudBackup, 'Automatic backup', 'To your Google Drive'),
+    (PremiumFeature.requestSystem, 'Request a new system',
+        'Missing one? Ask for it'),
   ];
 
   Future<void> _buy() async {

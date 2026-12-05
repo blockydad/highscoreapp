@@ -6,6 +6,7 @@ import '../services/libretro_boxart_service.dart';
 import '../services/plan_limits.dart';
 import '../store.dart';
 import 'premium.dart';
+import 'request_system_sheet.dart';
 import 'widgets.dart';
 
 /// Opens the add-game sheet, or the upgrade prompt first when the free plan
@@ -295,6 +296,13 @@ class _AddGameSheetState extends State<AddGameSheet> {
                   )
                   .toList(),
               onChanged: _onSystemChanged,
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => openRequestSystem(context, widget.store),
+                child: const Text("Don't see your system?"),
+              ),
             ),
             const SizedBox(height: 12),
             Row(

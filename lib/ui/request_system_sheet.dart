@@ -1,0 +1,137 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../services/system_request_service.dart';
+import '../store.dart';
+import 'premium.dart';
+
+/// Premium: ask for a system that isn't in the list yet.
+Future<void> openRequestSystem(BuildContext context, AppStore store) async {
+  if (!await requirePremium(context, store, PremiumFeature.requestSystem)) {
+    return;
+  }
+  if (!context.mounted) return;
+  final sent = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => RequestSystemSheet(store: store),
+  );
+  if (sent == true && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Thanks! Your request is saved. We'll look at adding it."),
+      ),
+    );
+  }
+}
+
+class RequestSystemSheet extends StatefulWidget {
+  const RequestSystemSheet({super.key, required this.store});
+
+  final AppStore store;
+
+  @override
+  State<RequestSystemSheet> createState() => _RequestSystemSheetState();
+}
+
+class _RequestSystemSheetState extends State<RequestSystemSheet> {
+  final _name = TextEditingController();
+  final _details = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _details.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter the system you want added.')),
+      );
+      return;
+    }
+    setState(() => _busy = true);
+    final details = _details.text.trim();
+    await widget.store.systemRequests.submit(
+      SystemRequest(
+        name: name,
+        details: details.isEmpty ? null : details,
+        createdAt: DateTime.now(),
+      ),
+    );
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 16,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Request a new system',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  const PremiumTag(small: true),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                "Missing a system you play? Tell us which one and we'll look "
+                'at adding it, with its own card and colors.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _name,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'System *',
+                  hintText: 'e.g. Sega Genesis, Atari Lynx',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _details,
+                minLines: 2,
+                maxLines: 4,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Anything else? (optional)',
+                  hintText: 'Maker, years, region, games you want to log',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _busy ? null : _submit,
+                  child: const Text('Send request'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

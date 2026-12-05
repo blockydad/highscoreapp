@@ -5,6 +5,7 @@ import 'package:highscoreapp/services/entitlement_service.dart';
 import 'package:highscoreapp/services/libretro_boxart_service.dart';
 import 'package:highscoreapp/services/plan_limits.dart';
 import 'package:highscoreapp/services/prefs.dart';
+import 'package:highscoreapp/services/system_request_service.dart';
 
 void main() {
   group('free plan limits', () {
@@ -159,5 +160,22 @@ void main() {
         LibretroBoxArtService.normalize('The Legend of Zelda'),
       );
     });
+  });
+
+  test('system requests are kept until they can be sent', () async {
+    final service = SystemRequestService(prefs: MemoryPrefs());
+    await service.submit(
+      SystemRequest(name: 'Atari Lynx', createdAt: DateTime(2026, 12, 5)),
+    );
+    await service.submit(
+      SystemRequest(
+        name: 'Sega Genesis',
+        details: 'Mega Drive outside the US',
+        createdAt: DateTime(2026, 12, 6),
+      ),
+    );
+    final all = await service.pending();
+    expect(all.map((r) => r.name), ['Atari Lynx', 'Sega Genesis']);
+    expect(all.last.details, 'Mega Drive outside the US');
   });
 }

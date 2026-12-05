@@ -190,11 +190,11 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
               ),
             )
           : GridView.builder(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 12,
                 12,
                 12,
-                backToJournalClearance,
+                backToJournalPadding(context),
               ),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,

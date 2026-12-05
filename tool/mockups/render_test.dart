@@ -21,6 +21,7 @@ import 'package:highscoreapp/ui/card_logo_sheet.dart';
 import 'package:highscoreapp/ui/game_detail_screen.dart';
 import 'package:highscoreapp/ui/library_screen.dart';
 import 'package:highscoreapp/ui/premium.dart';
+import 'package:highscoreapp/ui/request_system_sheet.dart';
 import 'package:highscoreapp/ui/settings_screen.dart';
 import 'package:highscoreapp/ui/share_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -287,6 +288,34 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Beta test store tools'));
     await shot(tester, '11-settings-premium');
+  });
+
+  testWidgets('settings bottom with nav bar', (tester) async {
+    await setup(tester);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48 * 2.75);
+    tester.view.padding = const FakeViewPadding(bottom: 48 * 2.75);
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(SettingsScreen(store: s!)));
+    await settle(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
+    await shot(tester, '13-settings-bottom');
+    tester.view.resetViewPadding();
+    tester.view.resetPadding();
+  });
+
+  testWidgets('request a system', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: true));
+    await tester.pumpWidget(app(SettingsScreen(store: s!)));
+    await settle(tester);
+    showModalBottomSheet<void>(
+      context: tester.element(find.byType(ListView)),
+      isScrollControlled: true,
+      builder: (_) => RequestSystemSheet(store: s),
+    );
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'Atari Lynx');
+    await shot(tester, '14-request-system');
   });
 
   testWidgets('settings free', (tester) async {
