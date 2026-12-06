@@ -8,7 +8,7 @@ class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
     required this.next,
-    this.duration = const Duration(milliseconds: 1600),
+    this.duration = const Duration(milliseconds: 2100),
   });
 
   final WidgetBuilder next;
