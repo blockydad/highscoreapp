@@ -122,15 +122,43 @@ class _LibraryScreenState extends State<LibraryScreen> {
         toolbarHeight: 64,
         title: const SizedBox(height: 44, child: AttractModeLogo()),
         actions: [
-          if (_systems.isNotEmpty)
-            IconButton(
-              key: const Key('home-layout-toggle'),
-              icon: Icon(_wide ? Icons.view_carousel : Icons.view_agenda),
-              tooltip: _wide ? 'Side-by-side cards' : 'Stacked wide cards',
-              onPressed: _toggleLayout,
-            ),
           if (widget.store.rooms.visible) GameRoomsButton(store: widget.store),
-          SettingsScreen.cog(context, widget.store),
+          // The gear opens a small menu: Settings, and Flip layout (tall
+          // side-by-side cards or stacked wide cards).
+          PopupMenuButton<String>(
+            key: const Key('home-gear-menu'),
+            icon: const Icon(Icons.settings),
+            tooltip: 'Settings and layout',
+            onSelected: (v) {
+              if (v == 'settings') {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SettingsScreen(store: widget.store),
+                  ),
+                );
+              } else if (v == 'layout') {
+                _toggleLayout();
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'settings',
+                child: ListTile(
+                  leading: Icon(Icons.settings),
+                  title: Text('Settings'),
+                ),
+              ),
+              PopupMenuItem(
+                key: const Key('home-layout-toggle'),
+                value: 'layout',
+                enabled: _systems.isNotEmpty,
+                child: ListTile(
+                  leading: Icon(_wide ? Icons.view_carousel : Icons.view_agenda),
+                  title: const Text('Flip layout'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       body: Stack(

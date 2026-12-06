@@ -18,8 +18,8 @@ class GameRoomsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Transform.translate(
-        // Snug against the settings cog and level with it, as in the mockup.
-        offset: const Offset(10, 1),
+        // Level with the gear: the couch's drawing sits a touch high.
+        offset: const Offset(0, 1),
         child: IconButton(
           key: const Key('game-rooms-button'),
           icon: const CouchPlusIcon(),

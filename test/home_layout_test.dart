@@ -60,6 +60,10 @@ void main() {
     expect(find.byType(SystemCard), findsWidgets);
     expect(find.byType(WideSystemCard), findsNothing);
 
+    // Flip layout lives in the gear's menu.
+    await tester.tap(find.byKey(const Key('home-gear-menu')));
+    await settle();
+    expect(find.text('Settings'), findsOneWidget);
     await tester.tap(find.byKey(const Key('home-layout-toggle')));
     await settle();
     expect(find.byType(WideSystemCard), findsWidgets);
