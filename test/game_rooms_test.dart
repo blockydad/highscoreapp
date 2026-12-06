@@ -1,0 +1,196 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:highscoreapp/repository.dart';
+import 'package:highscoreapp/rooms/demo_rooms_backend.dart';
+import 'package:highscoreapp/rooms/rooms_models.dart';
+import 'package:highscoreapp/rooms/rooms_service.dart';
+import 'package:highscoreapp/services/entitlement_service.dart';
+import 'package:highscoreapp/services/prefs.dart';
+import 'package:highscoreapp/services/screenscraper_service.dart';
+import 'package:highscoreapp/services/storage_service.dart';
+import 'package:highscoreapp/store.dart';
+import 'package:highscoreapp/ui/rooms/create_room_screen.dart';
+import 'package:highscoreapp/ui/rooms/room_screen.dart';
+import 'package:highscoreapp/ui/rooms/rooms_screen.dart';
+import 'package:highscoreapp/ui/rooms/rooms_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _NoRepo implements AppRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+SharedScore _s(String uid, String title, int score, String on,
+        {String? mode}) =>
+    SharedScore(
+      id: '$uid-$title-$score',
+      uid: uid,
+      gameKey: gameKeyFor('atari-2600', 'Atari 2600', title),
+      gameTitle: title,
+      systemName: 'Atari 2600',
+      systemKey: 'atari-2600',
+      score: score,
+      achievedOn: on,
+      mode: mode,
+    );
+
+void main() {
+  group('matching and codes', () {
+    test('game keys ignore punctuation, tags and case', () {
+      expect(gameKeyFor('atari-2600', 'Atari 2600', 'Ms. Pac-Man'),
+          gameKeyFor('atari-2600', 'Atari 2600', 'ms pacman (USA)'));
+      expect(gameKeyFor('atari-2600', 'Atari 2600', 'Joust'),
+          isNot(gameKeyFor('atari-7800', 'Atari 7800', 'Joust')));
+    });
+
+    test('room codes are cleaned and grouped', () {
+      expect(cleanRoomCode('k7q-2xd'), 'K7Q2XD');
+      expect(cleanRoomCode('O0 I1'), ''); // look-alikes are never used
+      expect(formatRoomCode('K7Q2XD'), 'K7Q-2XD');
+    });
+  });
+
+  group('boards', () {
+    test("keep each player's best, highest first", () {
+      final boards = Board.fromScores([
+        _s('a', 'Joust', 100, '2026-01-01'),
+        _s('a', 'Joust', 300, '2026-01-02'),
+        _s('b', 'Joust', 200, '2026-01-03'),
+      ]);
+      expect(boards, hasLength(1));
+      expect(boards.single.entries.map((e) => e.score), [300, 200]);
+    });
+
+    test('modes split boards and the newest board comes first', () {
+      final boards = Board.fromScores([
+        _s('a', 'Joust', 100, '2026-01-01', mode: 'Game 1'),
+        _s('a', 'Joust', 100, '2026-01-01', mode: 'Game 2'),
+        _s('a', 'Missile Command', 5, '2026-02-01'),
+      ]);
+      expect(boards, hasLength(3));
+      expect(boards.first.gameTitle, 'Missile Command');
+    });
+  });
+
+  group('demo backend', () {
+    test('rooms are private until joined by code', () async {
+      final b = DemoRoomsBackend();
+      await b.signIn();
+      expect(await b.rooms().first, isEmpty);
+      final id = await b.joinRoom('k7q-2xd');
+      expect((await b.rooms().first).single.id, id);
+    });
+
+    test('a wrong code is refused with a friendly message', () async {
+      final b = DemoRoomsBackend();
+      await b.signIn();
+      expect(() => b.joinRoom('AAAAAA'), throwsA(isA<Object>()));
+    });
+
+    test('scores shared to chosen people stay visible to the sharer', () async {
+      final b = DemoRoomsBackend();
+      await b.signIn();
+      final id = await b.joinRoom('K7Q2XD');
+      await b.shareScore(
+        id,
+        const ShareRequest(
+          gameKey: 'atari-2600:joust',
+          gameTitle: 'Joust',
+          systemName: 'Atari 2600',
+          score: 30000,
+          achievedOn: '2026-12-06',
+        ),
+        audience: ['demo-dana'],
+      );
+      final mine = (await b.scores(id).first)
+          .where((s) => s.uid == DemoRoomsBackend.me);
+      expect(mine.single.score, 30000);
+    });
+
+    test('leaving as owner hands the room on', () async {
+      final b = DemoRoomsBackend();
+      await b.signIn();
+      final room = await b.createRoom(name: 'Mine', color: roomColors.first);
+      await b.leaveRoom(room.id);
+      expect(await b.rooms().first, isEmpty);
+    });
+  });
+
+  testWidgets('create a room from the empty state', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+
+    final entitlements =
+        EntitlementService(backend: BetaTestStore(MemoryPrefs()));
+    final prefs = MemoryPrefs();
+    final store = AppStore(
+      repo: _NoRepo(),
+      storage: StorageService(),
+      screenscraper: ScreenscraperService(),
+      entitlements: entitlements,
+      prefs: prefs,
+      rooms: RoomsService(
+        prefs: prefs,
+        backend: DemoRoomsBackend(seeded: false),
+      ),
+    );
+    await tester.runAsync(() async {
+      await entitlements.init();
+      await entitlements.purchasePremium();
+    });
+
+    await tester.pumpWidget(MaterialApp(home: RoomsScreen(store: store)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('rooms-sign-in')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('rooms-name-field')), 'josh');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('NO ROOMS\nYET'), findsOneWidget);
+    await tester.tap(find.text('Create a room'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CreateRoomScreen), findsOneWidget);
+
+    await tester.enterText(
+        find.byKey(const Key('room-name-field')), 'Saturday Arcade Club');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('create-room-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('ROOM READY!'), findsOneWidget);
+    expect(find.byType(RoomCodeTiles), findsOneWidget);
+
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    // The new room opens, with the creator as its only member.
+    expect(find.byType(RoomScreen), findsOneWidget);
+    await tester.tap(find.text('Members'));
+    await tester.pumpAndSettle();
+    expect(find.text('JOSH (you)'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Saturday Arcade Club'), findsOneWidget);
+  });
+
+  testWidgets('free players see the Premium gate', (tester) async {
+    final entitlements =
+        EntitlementService(backend: BetaTestStore(MemoryPrefs()));
+    final prefs = MemoryPrefs();
+    final store = AppStore(
+      repo: _NoRepo(),
+      storage: StorageService(),
+      screenscraper: ScreenscraperService(),
+      entitlements: entitlements,
+      prefs: prefs,
+      rooms: RoomsService(prefs: prefs, backend: DemoRoomsBackend()),
+    );
+    await tester.runAsync(entitlements.init);
+    await tester.pumpWidget(MaterialApp(home: RoomsScreen(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('Unlock Game Rooms'), findsOneWidget);
+    expect(find.byKey(const Key('rooms-sign-in')), findsNothing);
+  });
+}

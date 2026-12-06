@@ -7,6 +7,7 @@ import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_game_sheet.dart';
 import 'logo.dart';
+import 'rooms/rooms_screen.dart';
 import 'settings_screen.dart';
 import 'system_carousel.dart';
 import 'system_games_screen.dart';
@@ -128,6 +129,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               tooltip: _wide ? 'Side-by-side cards' : 'Stacked wide cards',
               onPressed: _toggleLayout,
             ),
+          if (widget.store.rooms.visible) GameRoomsButton(store: widget.store),
           SettingsScreen.cog(context, widget.store),
         ],
       ),

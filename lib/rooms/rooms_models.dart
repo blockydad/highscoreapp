@@ -1,0 +1,196 @@
+/// Plain data for Game Rooms. Nothing here holds an image: a shared score
+/// carries only score fields and, at most, the file name of public box art
+/// from the libretro-thumbnails collection, which each phone fetches itself.
+library;
+
+/// The marquee colors a room can use, as ARGB ints.
+const List<int> roomColors = [
+  0xFF7FE3FF,
+  0xFFFFB86B,
+  0xFFB6F09C,
+  0xFFFF8FB1,
+  0xFFC9A7FF,
+  0xFFF5F0DC,
+];
+
+/// Limits shared with the security rules and Cloud Functions.
+class RoomLimits {
+  static const int maxMembers = 25;
+  static const int maxRoomsPerPlayer = 10;
+  static const int maxRoomName = 30;
+  static const int maxPlayerName = 10;
+  static const int codeLength = 6;
+}
+
+class RoomSummary {
+  const RoomSummary({
+    required this.id,
+    required this.name,
+    required this.color,
+    required this.ownerId,
+    required this.memberCount,
+    this.code,
+  });
+
+  final String id;
+  final String name;
+  final int color;
+  final String ownerId;
+  final int memberCount;
+
+  /// The invite code; only the owner and members can see it.
+  final String? code;
+
+  bool isOwner(String uid) => ownerId == uid;
+}
+
+class RoomMember {
+  const RoomMember({
+    required this.uid,
+    required this.name,
+    required this.role,
+  });
+
+  final String uid;
+
+  /// Short arcade-style name shown on high score tables.
+  final String name;
+
+  /// 'owner' or 'member'.
+  final String role;
+
+  bool get isOwner => role == 'owner';
+}
+
+/// A score someone shared to a room.
+class SharedScore {
+  const SharedScore({
+    required this.id,
+    required this.uid,
+    required this.gameKey,
+    required this.gameTitle,
+    required this.systemName,
+    required this.score,
+    required this.achievedOn,
+    this.systemKey,
+    this.mode,
+    this.difficulty,
+    this.artFile,
+  });
+
+  final String id;
+  /// Who shared it; their name comes from the room's member list, so a
+  /// rename shows everywhere at once.
+  final String uid;
+
+  /// Lines up the same game across players: system key plus a normalized
+  /// title, so "Ms. Pac-Man" and "Ms Pacman" land on one board.
+  final String gameKey;
+  final String gameTitle;
+  final String systemName;
+  final String? systemKey;
+  final int score;
+  final String achievedOn;
+  final String? mode;
+  final String? difficulty;
+
+  /// A file name in libretro-thumbnails' Named_Boxarts folder, never a path
+  /// or URL, and never a user's own image.
+  final String? artFile;
+
+  /// Scores with different modes or difficulties go on separate tables.
+  String get boardKey => '$gameKey|${mode ?? ''}|${difficulty ?? ''}';
+}
+
+/// What the share sheet sends. Built from an explicit field list so nothing
+/// else on the local score, such as its screenshot, can ride along.
+class ShareRequest {
+  const ShareRequest({
+    required this.gameKey,
+    required this.gameTitle,
+    required this.systemName,
+    required this.score,
+    required this.achievedOn,
+    this.systemKey,
+    this.mode,
+    this.difficulty,
+    this.artFile,
+  });
+
+  final String gameKey;
+  final String gameTitle;
+  final String systemName;
+  final String? systemKey;
+  final int score;
+  final String achievedOn;
+  final String? mode;
+  final String? difficulty;
+  final String? artFile;
+}
+
+/// One table on a room's Boards tab: each player's best on one game, mode
+/// and difficulty, highest first.
+class Board {
+  Board(this.key, this.entries);
+
+  final String key;
+  final List<SharedScore> entries;
+
+  SharedScore get top => entries.first;
+
+  String get gameTitle => top.gameTitle;
+  String get systemName => top.systemName;
+  String? get mode => top.mode;
+  String? get difficulty => top.difficulty;
+  String? get artFile =>
+      entries.map((e) => e.artFile).firstWhere((a) => a != null, orElse: () => null);
+
+  /// Groups [scores] into boards, keeping each player's best per board.
+  /// Boards whose latest score is newest come first.
+  static List<Board> fromScores(List<SharedScore> scores) {
+    final best = <String, Map<String, SharedScore>>{};
+    final latest = <String, String>{};
+    for (final s in scores) {
+      final byPlayer = best.putIfAbsent(s.boardKey, () => {});
+      final prev = byPlayer[s.uid];
+      if (prev == null || s.score > prev.score) byPlayer[s.uid] = s;
+      final l = latest[s.boardKey];
+      if (l == null || s.achievedOn.compareTo(l) > 0) {
+        latest[s.boardKey] = s.achievedOn;
+      }
+    }
+    final boards = [
+      for (final e in best.entries)
+        Board(e.key, e.value.values.toList()
+          ..sort((a, b) => b.score.compareTo(a.score))),
+    ];
+    boards.sort((a, b) => latest[b.key]!.compareTo(latest[a.key]!));
+    return boards;
+  }
+}
+
+/// Normalizes a game title for matching across players.
+String gameKeyFor(String? systemKey, String systemName, String title) {
+  var t = title.toLowerCase();
+  t = t.replaceAll(RegExp(r'\s*[\(\[][^\)\]]*[\)\]]'), '');
+  final the = RegExp(r'^(.*), the$').firstMatch(t.trim());
+  if (the != null) t = 'the ${the.group(1)}';
+  t = t.replaceAll('&', 'and').replaceAll(RegExp(r'[^a-z0-9]'), '');
+  final sys = (systemKey ?? systemName.toLowerCase())
+      .replaceAll(RegExp(r'[^a-z0-9-]'), '');
+  return '$sys:$t';
+}
+
+/// Room codes: 6 characters from an alphabet without look-alikes (no 0/O,
+/// 1/I/L), shown as two groups of three.
+const String roomCodeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+String formatRoomCode(String code) =>
+    code.length == 6 ? '${code.substring(0, 3)}-${code.substring(3)}' : code;
+
+/// Upper-cases and strips everything but code characters.
+String cleanRoomCode(String input) => input
+    .toUpperCase()
+    .split('')
+    .where((c) => roomCodeAlphabet.contains(c))
+    .join();

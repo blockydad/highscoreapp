@@ -1,0 +1,22 @@
+{
+  "name": "attract-mode-game-rooms-functions",
+  "private": true,
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-attract-mode \"node --test test/rules.test.mjs\""
+  },
+  "dependencies": {
+    "firebase-admin": "^13.6.0",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0",
+    "firebase-tools": "^15.0.0",
+    "typescript": "^5.9.3"
+  }
+}

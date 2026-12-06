@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
 import '../repository.dart';
 import 'backup_service.dart';
+import 'google_sign_in_gate.dart';
 import 'prefs.dart';
 
 /// Gets a Google access token for [scope]. With [interactive] false it must
@@ -256,8 +256,6 @@ class CloudBackupService extends ChangeNotifier {
     return s.replaceFirst('Bad state: ', '');
   }
 
-  static bool _initialized = false;
-
   /// Real tokens from Google Sign-In (Android: the app's OAuth client is
   /// matched by package name and signing certificate, so nothing secret is
   /// built into the app).
@@ -265,11 +263,7 @@ class CloudBackupService extends ChangeNotifier {
     String scope, {
     required bool interactive,
   }) async {
-    final g = GoogleSignIn.instance;
-    if (!_initialized) {
-      await g.initialize();
-      _initialized = true;
-    }
+    final g = await GoogleSignInGate.ready();
     final client = g.authorizationClient;
     final silent = await client.authorizationForScopes([scope]);
     if (silent != null) return silent.accessToken;

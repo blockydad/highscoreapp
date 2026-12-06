@@ -12,6 +12,7 @@ import '../store.dart';
 import 'credits_screen.dart';
 import 'journal_icon.dart';
 import 'premium.dart';
+import 'rooms/rooms_settings.dart';
 import 'request_system_sheet.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -403,6 +404,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             _cloudSection(context),
             const Divider(),
+            GameRoomsSettings(store: store),
             ListTile(
               leading: Icon(store.isPremium ? Icons.add_box : Icons.lock),
               title: const Row(

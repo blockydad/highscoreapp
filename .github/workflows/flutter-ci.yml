@@ -54,6 +54,29 @@ jobs:
           name: highscore-arm64.apk
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 
+  firebase:
+    name: Game Rooms rules and functions
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/functions/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+      # Firestore emulator: checks who can read and write what, including
+      # that shared scores can't carry images.
+      - run: npm run test:rules
+
   release:
     name: Publish APK to dev release
     needs: android

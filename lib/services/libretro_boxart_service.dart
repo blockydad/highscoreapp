@@ -107,6 +107,17 @@ class LibretroBoxArtService {
     );
   }
 
+  /// The libretro file name that best matches [query], or null. Game Rooms
+  /// shares only this name, so friends' phones fetch the same public art.
+  Future<String?> matchFile({
+    required String systemKey,
+    required String query,
+  }) async {
+    final repo = repos[systemKey];
+    if (repo == null) return null;
+    return bestMatch(query, await _listing(repo));
+  }
+
   /// Lowercase letters and digits only, with "(...)"/"[...]" tags removed
   /// and a trailing ", The" moved to the front.
   static String normalize(String name) {

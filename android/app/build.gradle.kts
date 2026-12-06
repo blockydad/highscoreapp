@@ -50,6 +50,11 @@ android {
     }
 
     buildTypes {
+        // Debug builds use the release key too when CI provides it, so one
+        // SHA-1 in Firebase covers Google sign-in in both.
+        debug {
+            if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
+        }
         release {
             signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("release")
@@ -68,4 +73,11 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Game Rooms: Firebase reads its project settings from google-services.json.
+// Without the file (every build until the Firebase project exists) the
+// plugin is skipped and the app runs with Game Rooms hidden.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
