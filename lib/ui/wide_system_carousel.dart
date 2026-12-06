@@ -24,7 +24,7 @@ class VerticalSystemCarousel extends StatefulWidget {
   static const double gap = 18;
 
   /// Space between the top of the carousel and the card in focus.
-  static const double topInset = 8;
+  static const double topInset = 0;
 
   @override
   State<VerticalSystemCarousel> createState() => _VerticalSystemCarouselState();

@@ -31,9 +31,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
   bool _wide = false;
   static const _layoutKey = 'home_layout';
 
-  /// Height of the "Game Journal" band above the vertical carousel.
-  static const double _wideHeadingHeight = 88;
-
   @override
   void initState() {
     super.initState();
@@ -145,11 +142,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
           if (_loaded && _systems.isEmpty)
             const EmptyJournalHint()
           else if (_systems.isNotEmpty && _wide)
-            Padding(
-              padding: const EdgeInsets.only(top: _wideHeadingHeight),
-              child: VerticalSystemCarousel(
-                systems: _systems,
-                onOpen: _openSystem,
+            // The heading sits where it does over the side-by-side cards,
+            // and the first wide card starts where those cards do.
+            LayoutBuilder(
+              builder: (context, constraints) => Padding(
+                padding: EdgeInsets.only(
+                  top: SystemCarousel.cardTopFor(constraints.maxHeight),
+                ),
+                child: VerticalSystemCarousel(
+                  systems: _systems,
+                  onOpen: _openSystem,
+                ),
               ),
             )
           else if (_systems.isNotEmpty)
@@ -162,8 +165,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 // (or of the empty-journal message).
                 final space = _systems.isEmpty
                     ? EmptyJournalHint.messageTopFor(h)
-                    : _wide
-                    ? _wideHeadingHeight
                     : SystemCarousel.cardTopFor(h);
                 return Align(
                   alignment: Alignment.topCenter,
