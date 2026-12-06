@@ -5,7 +5,8 @@ const R = require('path').resolve(__dirname, '../..');
 const jobs = [];
 const and = {mdpi:1, hdpi:1.5, xhdpi:2, xxhdpi:3, xxxhdpi:4};
 for (const [d,m] of Object.entries(and)) {
-  jobs.push(['round.svg', 48*m, `${R}/android/app/src/main/res/mipmap-${d}/ic_launcher.png`, true]);
+  // Legacy icon (Android 7): the full-bleed square with rounded corners.
+  jobs.push(['square.svg', 48*m, `${R}/android/app/src/main/res/mipmap-${d}/ic_launcher.png`, true, '18%']);
   jobs.push(['fg.svg', 108*m, `${R}/android/app/src/main/res/mipmap-${d}/ic_launcher_foreground.png`, true]);
   jobs.push(['bg.svg', 108*m, `${R}/android/app/src/main/res/mipmap-${d}/ic_launcher_background.png`, false]);
 }
@@ -17,10 +18,10 @@ for (const i of contents.images) {
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage();
-  for (const [svg, px, out, alpha] of jobs) {
+  for (const [svg, px, out, alpha, radius] of jobs) {
     const data = fs.readFileSync(svg).toString('base64');
     await p.setViewportSize({width: px, height: px});
-    await p.setContent(`<html><body style="margin:0;background:${alpha?'transparent':'#000'}"><img src="data:image/svg+xml;base64,${data}" width="${px}" height="${px}" style="display:block"></body></html>`);
+    await p.setContent(`<html><body style="margin:0;background:${alpha?'transparent':'#000'}"><img src="data:image/svg+xml;base64,${data}" width="${px}" height="${px}" style="display:block;border-radius:${radius||0}"></body></html>`);
     await p.waitForLoadState('networkidle');
     await p.screenshot({path: out, omitBackground: alpha, clip:{x:0,y:0,width:px,height:px}});
   }
