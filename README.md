@@ -76,7 +76,7 @@ flutter run \
 
 - ScreenScraper: register as a developer at screenscraper.fr to get `devid`/`devpassword`;
   `SS_USER`/`SS_PASSWORD` are an optional end-user account for higher rate limits.
-- RevenueCat: create a project at revenuecat.com, add the $1.99/yr subscription in
+- RevenueCat: create a project at revenuecat.com, add the $4.99/yr subscription in
   App Store Connect / Google Play Console, and pass the public SDK keys. Until keys are
   provided, the app runs fully with premium features locked.
 
