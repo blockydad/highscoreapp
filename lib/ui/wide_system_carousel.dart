@@ -82,72 +82,99 @@ class _VerticalSystemCarouselState extends State<VerticalSystemCarousel> {
         final extent = cardHeight + VerticalSystemCarousel.gap;
         final fraction = (extent / constraints.maxHeight).clamp(0.1, 1.0);
         final controller = _controllerFor(fraction);
-        return ShaderMask(
-          // Cards fade out before they reach the heading above, and just at
-          // the very bottom of the screen.
-          shaderCallback: (rect) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0x00FFFFFF),
-              Color(0xFFFFFFFF),
-              Color(0xFFFFFFFF),
-              Color(0x00FFFFFF),
-            ],
-            stops: [0, 0.14, 0.96, 1],
-          ).createShader(rect),
-          blendMode: BlendMode.dstIn,
-          child: PageView.builder(
-            key: const Key('vertical-carousel'),
-            controller: controller,
-            scrollDirection: Axis.vertical,
-            pageSnapping: false,
-            physics: MomentumPagePhysics(viewportFraction: fraction),
-            itemCount: n,
-            // Clipped to the carousel's own area, so no card is ever drawn
-            // over the Game Journal heading.
-            clipBehavior: Clip.hardEdge,
-            onPageChanged: (p) => setState(() => _page = p),
-            itemBuilder: (context, i) => AnimatedBuilder(
-              animation: controller,
-              builder: (context, child) {
-                final diff = (i - _pageValue(controller)).clamp(-1.0, 1.0);
-                final scale = 1 - diff.abs() * 0.1;
-                // Cards out of focus are dimmed (not made see-through, which
-                // would let the woodgrain show through the black).
-                final dim = (diff.abs() * 0.45 * 255).round();
-                return Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, 0.0012)
-                    ..rotateX(diff * 0.45)
-                    ..scaleByDouble(scale, scale, 1, 1),
-                  child: ColorFiltered(
-                    colorFilter: ColorFilter.mode(
-                      Color.fromARGB(dim, 0, 0, 0),
-                      BlendMode.srcATop,
-                    ),
-                    child: child,
-                  ),
-                );
-              },
-              child: Center(
-                child: GestureDetector(
-                  onTap: () {
-                    if (i == _page) {
-                      widget.onOpen(widget.systems[i]);
-                    } else {
-                      controller.animateToPage(
-                        i,
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeOut,
-                      );
-                    }
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    child: SizedBox(
-                      height: cardHeight,
+        final viewport = constraints.maxHeight;
+        // Cards fade out over this distance before they reach the top edge
+        // (and the Game Journal heading above it).
+        final fadeZone = cardHeight * 0.75;
+        return PageView.builder(
+          key: const Key('vertical-carousel'),
+          controller: controller,
+          scrollDirection: Axis.vertical,
+          pageSnapping: false,
+          physics: MomentumPagePhysics(viewportFraction: fraction),
+          itemCount: n,
+          // Clipped to the carousel's own area, so no card is ever drawn
+          // over the Game Journal heading.
+          clipBehavior: Clip.hardEdge,
+          onPageChanged: (p) => setState(() => _page = p),
+          itemBuilder: (context, i) => AnimatedBuilder(
+            animation: controller,
+            builder: (context, child) {
+              final offset = i - _pageValue(controller);
+              final diff = offset.clamp(-1.0, 1.0);
+              final scale = 1 - diff.abs() * 0.1;
+              // Where this card's top edge is in the viewport.
+              final top = viewport / 2 + offset * extent - cardHeight / 2;
+              final fade = ((top + cardHeight * 0.4) / fadeZone).clamp(
+                0.0,
+                1.0,
+              );
+              if (fade == 0) return const SizedBox.shrink();
+              Widget card = Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.0012)
+                  ..rotateX(diff * 0.45)
+                  ..scaleByDouble(scale, scale, 1, 1),
+                child: Stack(
+                  children: [
+                    child!,
+                    // Cards out of focus are dimmed with a plain black
+                    // overlay: no extra layers, so scrolling stays smooth.
+                    if (diff != 0)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                              ),
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: cardHeight,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: Color.fromRGBO(
+                                      0,
+                                      0,
+                                      0,
+                                      diff.abs() * 0.45,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+              // Only the one card crossing the fade zone needs a layer.
+              if (fade < 1) card = Opacity(opacity: fade, child: card);
+              return card;
+            },
+            child: Center(
+              child: GestureDetector(
+                onTap: () {
+                  if (i == _page) {
+                    widget.onOpen(widget.systems[i]);
+                  } else {
+                    controller.animateToPage(
+                      i,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                    );
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: SizedBox(
+                    height: cardHeight,
+                    // The card itself never changes while scrolling, so it
+                    // is painted once and only moved.
+                    child: RepaintBoundary(
                       child: WideSystemCard(summary: widget.systems[i]),
                     ),
                   ),
@@ -185,6 +212,10 @@ class WideSystemCard extends StatelessWidget {
             height: SystemCardTitle.height,
             child: Image.file(
               summary.logoFile!,
+              cacheHeight:
+                  (SystemCardTitle.height *
+                          MediaQuery.devicePixelRatioOf(context))
+                      .round(),
               fit: BoxFit.contain,
               semanticLabel: system.name,
               errorBuilder: (_, _, _) => SystemCardTitle(system.name),
@@ -223,6 +254,7 @@ class WideSystemCard extends StatelessWidget {
                           : Image.asset(
                               summary.photoAsset!,
                               fit: BoxFit.contain,
+                              cacheWidth: systemPhotoCacheWidth(context),
                               errorBuilder: (_, _, _) => placeholder,
                             ),
                     ),

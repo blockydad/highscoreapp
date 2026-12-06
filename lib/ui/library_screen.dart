@@ -38,9 +38,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.initState();
     widget.store.addListener(_load);
     _load();
-    widget.store.prefs.getString(_layoutKey).then((v) {
-      if (mounted && v == 'wide') setState(() => _wide = true);
-    }).catchError((_) {});
+    widget.store.prefs
+        .getString(_layoutKey)
+        .then((v) {
+          if (mounted && v == 'wide') setState(() => _wide = true);
+        })
+        .catchError((_) {});
   }
 
   void _toggleLayout() {
@@ -68,18 +71,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
       counts[g.systemId] = (counts[g.systemId] ?? 0) + 1;
     }
     if (mounted) {
+      final summaries = [
+        for (final s in systems)
+          if (counts.containsKey(s.id))
+            SystemSummary(
+              system: s,
+              gameCount: counts[s.id]!,
+              photoAsset: ifBundled(s.imageAsset),
+              logoFile: MediaPaths.existingFile(s.customLogoPath),
+            ),
+      ];
+      precacheSystemPhotos(context, summaries);
       setState(() {
         _loaded = true;
-        _systems = [
-          for (final s in systems)
-            if (counts.containsKey(s.id))
-              SystemSummary(
-                system: s,
-                gameCount: counts[s.id]!,
-                photoAsset: ifBundled(s.imageAsset),
-                logoFile: MediaPaths.existingFile(s.customLogoPath),
-              ),
-        ];
+        _systems = summaries;
       });
     }
   }
@@ -110,11 +115,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
         actions: [
           if (_systems.isNotEmpty)
             IconButton(
-            key: const Key('home-layout-toggle'),
-            icon: Icon(_wide ? Icons.view_carousel : Icons.view_agenda),
-            tooltip: _wide ? 'Side-by-side cards' : 'Stacked wide cards',
-            onPressed: _toggleLayout,
-          ),
+              key: const Key('home-layout-toggle'),
+              icon: Icon(_wide ? Icons.view_carousel : Icons.view_agenda),
+              tooltip: _wide ? 'Side-by-side cards' : 'Stacked wide cards',
+              onPressed: _toggleLayout,
+            ),
           SettingsScreen.cog(context, widget.store),
         ],
       ),
@@ -147,8 +152,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 final space = _systems.isEmpty
                     ? EmptyJournalHint.messageTopFor(h)
                     : _wide
-                        ? _wideHeadingHeight
-                        : SystemCarousel.cardTopFor(h);
+                    ? _wideHeadingHeight
+                    : SystemCarousel.cardTopFor(h);
                 return Align(
                   alignment: Alignment.topCenter,
                   child: SizedBox(
