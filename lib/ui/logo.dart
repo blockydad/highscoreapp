@@ -77,7 +77,6 @@ class _LogoPainter extends CustomPainter {
 
   static const double em = 100;
   static const Color electricBlue = Color(0xFF7FE3FF);
-  static const Color shotBlue = Color(0xFFBFF3FF);
 
   // Righteous ink extents at font size 100 (kerning applied), measured from
   // the bundled font.
@@ -227,31 +226,23 @@ class _LogoPainter extends CustomPainter {
         );
     const shipPos = _shipPos;
 
+    // The saucer is a single outline (dome, rim and hull, with no lines
+    // across its body) and the ship a plain triangle: our own shapes.
     final saucer = Path()
       ..addPolygon(const [
-        Offset(-34, -26),
         Offset(-22, -50),
         Offset(22, -50),
         Offset(34, -26),
-      ], true)
-      ..addPolygon(const [
+        Offset(92, 4),
+        Offset(50, 34),
+        Offset(-50, 34),
         Offset(-92, 4),
         Offset(-34, -26),
-        Offset(34, -26),
-        Offset(92, 4),
-      ], true)
-      ..addPolygon(const [
-        Offset(-92, 4),
-        Offset(-50, 34),
-        Offset(50, 34),
-        Offset(92, 4),
-      ], false);
+      ], true);
     final ship = Path()
       ..addPolygon(const [
         Offset(0, -78),
         Offset(46, 58),
-        Offset(18, 40),
-        Offset(-18, 40),
         Offset(-46, 58),
       ], true);
 
@@ -297,7 +288,7 @@ class _LogoPainter extends CustomPainter {
       ..color = electricBlue.withValues(alpha: opacity)
       ..maskFilter = blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null;
     Paint dot(double blur, double opacity) => Paint()
-      ..color = shotBlue.withValues(alpha: opacity)
+      ..color = electricBlue.withValues(alpha: opacity)
       ..maskFilter = blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null;
 
     for (final (blur, opacity) in [(8.0, 0.7), (3.0, 0.8), (0.0, 1.0)]) {
