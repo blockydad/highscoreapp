@@ -4,7 +4,7 @@ import 'system_carousel.dart';
 import 'widgets.dart';
 
 /// The home screen's other layout: wide system cards in a vertical carousel.
-/// The card in the middle is in focus; tap it to open the system, or tap
+/// The card at the top is in focus; tap it to open the system, or tap
 /// one above or below to bring it into focus.
 class VerticalSystemCarousel extends StatefulWidget {
   const VerticalSystemCarousel({
@@ -22,6 +22,9 @@ class VerticalSystemCarousel extends StatefulWidget {
 
   /// Space between cards.
   static const double gap = 18;
+
+  /// Space between the top of the carousel and the card in focus.
+  static const double topInset = 0;
 
   @override
   State<VerticalSystemCarousel> createState() => _VerticalSystemCarouselState();
@@ -80,22 +83,29 @@ class _VerticalSystemCarouselState extends State<VerticalSystemCarousel> {
         final width = constraints.maxWidth - 36;
         final cardHeight = VerticalSystemCarousel.cardHeightFor(width);
         final extent = cardHeight + VerticalSystemCarousel.gap;
-        final fraction = (extent / constraints.maxHeight).clamp(0.1, 1.0);
+        final visible = constraints.maxHeight;
+        // The card in focus sits at the top, just under the Game Journal
+        // heading, not in the middle. The page view is made taller, reaching
+        // up behind the heading by [lift], so that its centre (where a page
+        // view puts the card in focus) is at the top of what is visible.
+        final focusCentre = VerticalSystemCarousel.topInset + cardHeight / 2;
+        final lift = (visible - 2 * focusCentre).clamp(0.0, double.infinity);
+        final viewport = visible + lift;
+        final fraction = (extent / viewport).clamp(0.1, 1.0);
         final controller = _controllerFor(fraction);
-        final viewport = constraints.maxHeight;
         // Cards fade out over this distance before they reach the top edge
         // (and the Game Journal heading above it).
         final fadeZone = cardHeight * 0.75;
-        return PageView.builder(
+        final pages = PageView.builder(
           key: const Key('vertical-carousel'),
           controller: controller,
           scrollDirection: Axis.vertical,
           pageSnapping: false,
           physics: MomentumPagePhysics(viewportFraction: fraction),
           itemCount: n,
-          // Clipped to the carousel's own area, so no card is ever drawn
-          // over the Game Journal heading.
-          clipBehavior: Clip.hardEdge,
+          // Clipped by the ClipRect below to the carousel's visible area, so
+          // no card is ever drawn over the Game Journal heading.
+          clipBehavior: Clip.none,
           onPageChanged: (p) => setState(() => _page = p),
           itemBuilder: (context, i) => AnimatedBuilder(
             animation: controller,
@@ -103,12 +113,14 @@ class _VerticalSystemCarouselState extends State<VerticalSystemCarousel> {
               final offset = i - _pageValue(controller);
               final diff = offset.clamp(-1.0, 1.0);
               final scale = 1 - diff.abs() * 0.1;
-              // Where this card's top edge is in the viewport.
-              final top = viewport / 2 + offset * extent - cardHeight / 2;
-              final fade = ((top + cardHeight * 0.4) / fadeZone).clamp(
-                0.0,
-                1.0,
-              );
+              // Where this card's top edge is in the visible area.
+              final top =
+                  viewport / 2 + offset * extent - cardHeight / 2 - lift;
+              // Fully shown in focus, gone once it has moved up by fadeZone.
+              final fade =
+                  ((top - VerticalSystemCarousel.topInset + fadeZone) /
+                          fadeZone)
+                      .clamp(0.0, 1.0);
               if (fade == 0) return const SizedBox.shrink();
               Widget card = Transform(
                 alignment: Alignment.center,
@@ -181,6 +193,21 @@ class _VerticalSystemCarouselState extends State<VerticalSystemCarousel> {
                 ),
               ),
             ),
+          ),
+        );
+        return ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                top: -lift,
+                left: 0,
+                right: 0,
+                height: viewport,
+                child: pages,
+              ),
+            ],
           ),
         );
       },
