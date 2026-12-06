@@ -46,6 +46,7 @@ class LibretroBoxArtService {
     'game-boy': 'Nintendo_-_Game_Boy',
     'turbografx-16': 'NEC_-_PC_Engine_-_TurboGrafx_16',
     'atari-lynx': 'Atari_-_Lynx',
+    'atari-st': 'Atari_-_ST',
   };
 
   static bool supports(String? systemKey) => repos.containsKey(systemKey);
