@@ -252,7 +252,7 @@ class _SignInState extends State<_SignIn> {
               const Center(child: CouchPlusIcon(size: 56, color: neonBlue, plusColor: Colors.white)),
               const SizedBox(height: 10),
               Text(
-                widget.signedIn ? 'Pick your arcade name' : 'Sign in to join the fun',
+                widget.signedIn ? 'Pick your room name' : 'Sign in to join the fun',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontFamily: 'Righteous', fontSize: 23, color: Colors.white),
               ),

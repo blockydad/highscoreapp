@@ -85,7 +85,7 @@ function newCode(): string {
 async function playerName(uid: string): Promise<string> {
   const name = (await db.doc(`users/${uid}`).get()).get("name");
   if (typeof name !== "string" || !name) {
-    throw new HttpsError("failed-precondition", "Pick your arcade name first.");
+    throw new HttpsError("failed-precondition", "Pick your room name first.");
   }
   return name;
 }

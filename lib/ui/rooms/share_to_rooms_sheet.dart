@@ -23,7 +23,7 @@ Future<void> openShareToRooms(
   final backend = store.rooms.backend;
   if (backend == null || !context.mounted) return;
   if (backend.uid == null || backend.playerName == null) {
-    // Sign-in and the arcade name live on the Game Rooms screen.
+    // Sign-in and the room name live on the Game Rooms screen.
     await openGameRooms(context, store);
     return;
   }
