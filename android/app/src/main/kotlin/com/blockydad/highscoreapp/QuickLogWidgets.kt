@@ -11,10 +11,17 @@ class QuickLogWidget : AppWidgetProvider() {
         quickLogUpdate(context, manager, ids, R.layout.widget_quick_log)
 }
 
-/** Quick Log, 4x1: the logo and a "+ADD TO JOURNAL" field. Opens Add game. */
+/** Quick Log, 4x1: the logo (opens the app) and a "+ADD TO JOURNAL" field (opens Add game). */
 class QuickLogBarWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
-        quickLogUpdate(context, manager, ids, R.layout.widget_quick_log_bar)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        for (id in ids) {
+            val views = RemoteViews(context.packageName, R.layout.widget_quick_log_bar)
+            // The logo opens the app as usual; the field opens Add game.
+            views.setOnClickPendingIntent(R.id.quick_log_logo, Widgets.openAppIntent(context))
+            views.setOnClickPendingIntent(R.id.quick_log_field, Widgets.addGameIntent(context))
+            manager.updateAppWidget(id, views)
+        }
+    }
 }
 
 private fun quickLogUpdate(context: Context, manager: AppWidgetManager, ids: IntArray, layout: Int) {

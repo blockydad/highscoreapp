@@ -50,18 +50,6 @@ class MarqueeRenderer(context: Context) {
         val art = e.art?.let { decode(it, artH.toInt()) }
         val artW = art?.let { artH * it.width / it.height } ?: (artH * 0.72f)
         val artRect = RectF(pad, top, pad + artW, top + artH)
-        if (art != null) {
-            canvas.save()
-            canvas.clipPath(Path().apply { addRoundRect(artRect, 8 * u, 8 * u, Path.Direction.CW) })
-            canvas.drawBitmap(art, null, artRect, Paint(Paint.FILTER_BITMAP_FLAG))
-            canvas.restore()
-            art.recycle()
-        } else {
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#12222C") }
-            canvas.drawRoundRect(artRect, 8 * u, 8 * u, p)
-            joystick(canvas, artRect.centerX(), artRect.centerY(), artW * 0.6f)
-        }
-
         val x = artRect.right + 14 * u
         val right = w - 14 * u
         var y = top + 2 * u
@@ -74,6 +62,20 @@ class MarqueeRenderer(context: Context) {
         joystick(canvas, w - 14 * u - 17 * u, 12 * u + 11 * u, 34 * u)
         dots(canvas, index, count)
         finish(canvas)
+        // The box art goes on last, over the scanlines and glare: the glass
+        // look covers the whole widget except the art itself.
+        if (art != null) {
+            canvas.save()
+            canvas.clipPath(Path().apply { addRoundRect(artRect, 8 * u, 8 * u, Path.Direction.CW) })
+            canvas.drawBitmap(art, null, artRect, Paint(Paint.FILTER_BITMAP_FLAG))
+            canvas.restore()
+            art.recycle()
+        } else {
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#12222C") }
+            canvas.drawRoundRect(artRect, 8 * u, 8 * u, p)
+            joystick(canvas, artRect.centerX(), artRect.centerY(), artW * 0.6f)
+        }
+
         return bitmap
     }
 
