@@ -190,6 +190,25 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
     }
   }
 
+  /// Box art is roughly 5:7 (portrait), so each tile's art slot is that
+  /// shape, with the name and best score underneath: the art is never
+  /// squeezed into a squat slot.
+  static const double _boxArtAspect = 5 / 7;
+
+  double _gridTileHeight(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final cell = (width - 2 * 12 - 2 * 12) / 3;
+    final scaler = MediaQuery.textScalerOf(context);
+    final text = Theme.of(context).textTheme;
+    double line(TextStyle? s) =>
+        scaler.scale((s?.fontSize ?? 14) * (s?.height ?? 1.4));
+    return cell / _boxArtAspect +
+        4 +
+        line(text.titleSmall) +
+        line(text.bodySmall) +
+        2;
+  }
+
   @override
   Widget build(BuildContext context) {
     final system = widget.system;
@@ -247,7 +266,8 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
                   leading: boxArtImage(
                     game.boxArtPath,
                     width: 44,
-                    height: 60,
+                    height: 62,
+                    alignment: Alignment.center,
                     accent: system.accentColors,
                   ),
                   title: Text(
@@ -268,11 +288,11 @@ class _SystemGamesScreenState extends State<SystemGamesScreen> {
                 12,
                 backToJournalPadding(context),
               ),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: 0.72,
+                mainAxisExtent: _gridTileHeight(context),
               ),
               itemCount: _games.length,
               itemBuilder: (context, i) {

@@ -278,6 +278,15 @@ void main() {
     await shot(tester, '16-games-list-view');
   });
 
+  testWidgets('games grid view', (tester) async {
+    await setup(tester);
+    final s = await tester.runAsync(() => store(premium: true));
+    await tester.runAsync(() => s!.prefs.setString('games_view', 'grid'));
+    final sys = (await tester.runAsync(() => repo.getSystem(ids['atari-2600']!)))!;
+    await tester.pumpWidget(app(SystemGamesScreen(store: s!, system: sys)));
+    await shot(tester, '21-games-grid-view');
+  });
+
   testWidgets('edit score', (tester) async {
     await setup(tester);
     final s = await tester.runAsync(() => store(premium: true));

@@ -192,6 +192,7 @@ class ShareCard extends StatelessWidget {
                                   width: 78,
                                   height: 106,
                                   accent: sys?.accentColors,
+                                  alignment: Alignment.topCenter,
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
