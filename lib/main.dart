@@ -4,10 +4,12 @@ import 'app.dart';
 import 'db.dart';
 import 'repository.dart';
 import 'services/entitlement_service.dart';
+import 'services/home_widgets.dart';
 import 'services/media_paths.dart';
 import 'services/screenscraper_service.dart';
 import 'services/storage_service.dart';
 import 'store.dart';
+import 'ui/widget_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +26,20 @@ Future<void> main() async {
   );
   await store.cloud.load();
   store.attachEntitlements();
-  // Premium automatic backup runs whenever the app goes to the background.
-  AppLifecycleListener(onHide: store.autoBackup);
+  // Premium automatic backup runs whenever the app goes to the background,
+  // and the home-screen widgets pick up any new scores then too.
+  HomeWidgets.listen();
+  HomeWidgets.publish(repo);
+  AppLifecycleListener(
+    onHide: () {
+      store.autoBackup();
+      HomeWidgets.publish(repo);
+    },
+  );
   runApp(App(store: store));
 }
+
+/// Entry point for the High Score Marquee's setup screen, run by the
+/// widget's configuration activity on Android.
+@pragma('vm:entry-point')
+Future<void> widgetConfigMain() => runWidgetConfig();

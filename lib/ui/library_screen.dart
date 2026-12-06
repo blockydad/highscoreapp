@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../services/home_widgets.dart';
 import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_game_sheet.dart';
@@ -38,6 +39,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.initState();
     widget.store.addListener(_load);
     _load();
+    // Quick Log widgets open straight to the Add game sheet.
+    HomeWidgets.addGameRequests.addListener(_openAddGameFromWidget);
+    HomeWidgets.takeLaunchedForAddGame().then((yes) {
+      if (yes) _openAddGameFromWidget();
+    });
     widget.store.prefs
         .getString(_layoutKey)
         .then((v) {
@@ -56,6 +62,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void dispose() {
     widget.store.removeListener(_load);
+    HomeWidgets.addGameRequests.removeListener(_openAddGameFromWidget);
     super.dispose();
   }
 
@@ -87,6 +94,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
         _systems = summaries;
       });
     }
+  }
+
+  void _openAddGameFromWidget() {
+    if (mounted) _openAddGame();
   }
 
   Future<void> _openAddGame() async {

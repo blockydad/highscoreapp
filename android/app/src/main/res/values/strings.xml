@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quick_log_label">Quick Log</string>
+    <string name="quick_log_bar_label">Quick Log bar</string>
+    <string name="open_app_description">Open Attract Mode</string>
+    <string name="quick_log_description">Add a game to your journal in one tap</string>
+    <string name="marquee_label">High Score Marquee</string>
+    <string name="marquee_description">Your personal bests on CRT glass, one game at a time</string>
+</resources>
