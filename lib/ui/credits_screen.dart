@@ -1,16 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import 'journal_icon.dart';
 
 /// One credited piece of art, font or other asset.
 class Credit {
-  const Credit(this.subject, this.author, this.license, {this.note});
+  const Credit(this.subject, this.author, this.license,
+      {this.note, this.licenseUrl});
 
   /// What the credit is for, e.g. "Intellivision photo".
   final String subject;
   final String author;
   final String license;
   final String? note;
+
+  /// Link to the license text; the credit opens it when tapped.
+  final String? licenseUrl;
 }
 
 const String _commonsEdited = 'via Wikimedia Commons, cropped and recolored';
@@ -27,6 +33,9 @@ const List<Credit> photoCredits = [
       note: _commonsEdited),
   Credit('Atari 7800 photo', 'Evan-Amos', 'CC BY-SA 3.0',
       note: _commonsEdited),
+  Credit('Atari 1040STf photo', 'Bill Bertram', 'CC BY 2.5',
+      note: 'via Wikimedia Commons, cropped, modified (screen blanked)',
+      licenseUrl: 'https://creativecommons.org/licenses/by/2.5/'),
   Credit('Atari 800XL photo', 'Evan-Amos', 'CC BY-SA 3.0',
       note: _commonsEdited),
   Credit('Bally Astrocade photo', 'Evan-Amos', 'CC BY-SA 3.0',
@@ -97,6 +106,13 @@ class CreditsScreen extends StatelessWidget {
           subtitle: Text(
             [c.author, c.license, if (c.note != null) c.note!].join(' · '),
           ),
+          trailing: c.licenseUrl == null
+              ? null
+              : const Icon(Icons.open_in_new, size: 18),
+          onTap: c.licenseUrl == null
+              ? null
+              : () => launchUrl(Uri.parse(c.licenseUrl!),
+                  mode: LaunchMode.externalApplication),
         );
 
     return Scaffold(

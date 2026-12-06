@@ -41,6 +41,30 @@ class BundledAssets {
 
 const Color _electricBlue = Color(0xFF7FE3FF);
 
+/// Pixel width system photos are decoded at: big enough for the largest
+/// card on this screen, instead of the photo's full size. Both home layouts
+/// use the same width, so a photo is decoded once and shared.
+int systemPhotoCacheWidth(BuildContext context) {
+  final mq = MediaQuery.of(context);
+  final w = math.min(mq.size.width, mq.size.height) * mq.devicePixelRatio;
+  return (w * 0.62).round().clamp(64, 1200);
+}
+
+/// Decodes [summaries]' photos ahead of time, at [systemPhotoCacheWidth], so
+/// cards scrolling into view for the first time don't stall on decoding.
+void precacheSystemPhotos(BuildContext context, List<SystemSummary> summaries) {
+  final width = systemPhotoCacheWidth(context);
+  for (final s in summaries) {
+    final asset = s.photoAsset;
+    if (asset == null) continue;
+    precacheImage(
+      ResizeImage(AssetImage(asset), width: width),
+      context,
+      onError: (_, _) {},
+    );
+  }
+}
+
 /// Card frame color on the home carousel: a warm cream, like the
 /// Intellivision's gold trim.
 const Color cardCream = Color(0xFFF5F0DC);
@@ -166,7 +190,9 @@ class _SystemCarouselState extends State<SystemCarousel> {
             const SizedBox(height: SystemCarousel._dotsGap),
             SizedBox(
               height: SystemCarousel._dotsHeight,
-              child: Center(child: _PageIndicator(count: n, active: _page)),
+              child: Center(
+                child: _PageIndicator(count: n, active: _page),
+              ),
             ),
           ],
         );
@@ -332,6 +358,10 @@ class SystemCard extends StatelessWidget {
                       height: SystemCardTitle.height,
                       child: Image.file(
                         summary.logoFile!,
+                        cacheHeight:
+                            (SystemCardTitle.height *
+                                    MediaQuery.devicePixelRatioOf(context))
+                                .round(),
                         fit: BoxFit.contain,
                         semanticLabel: system.name,
                         errorBuilder: (_, _, _) => SystemCardTitle(system.name),
@@ -346,6 +376,7 @@ class SystemCard extends StatelessWidget {
                     : Image.asset(
                         summary.photoAsset!,
                         fit: BoxFit.contain,
+                        cacheWidth: systemPhotoCacheWidth(context),
                         errorBuilder: (_, _, _) => placeholder,
                       ),
               ),

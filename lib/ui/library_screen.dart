@@ -9,6 +9,7 @@ import 'logo.dart';
 import 'settings_screen.dart';
 import 'system_carousel.dart';
 import 'system_games_screen.dart';
+import 'wide_system_carousel.dart';
 
 /// Home screen: a cover-flow carousel of the systems you've logged games
 /// for, on burl woodgrain. Tap a system to see its games.
@@ -25,11 +26,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<SystemSummary> _systems = [];
   bool _loaded = false;
 
+  /// Wide cards in a vertical carousel instead of tall cards side by side.
+  bool _wide = false;
+  static const _layoutKey = 'home_layout';
+
+  /// Height of the "Game Journal" band above the vertical carousel.
+  static const double _wideHeadingHeight = 88;
+
   @override
   void initState() {
     super.initState();
     widget.store.addListener(_load);
     _load();
+    widget.store.prefs
+        .getString(_layoutKey)
+        .then((v) {
+          if (mounted && v == 'wide') setState(() => _wide = true);
+        })
+        .catchError((_) {});
+  }
+
+  void _toggleLayout() {
+    setState(() => _wide = !_wide);
+    widget.store.prefs
+        .setString(_layoutKey, _wide ? 'wide' : 'tall')
+        .catchError((_) {});
   }
 
   @override
@@ -50,18 +71,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
       counts[g.systemId] = (counts[g.systemId] ?? 0) + 1;
     }
     if (mounted) {
+      final summaries = [
+        for (final s in systems)
+          if (counts.containsKey(s.id))
+            SystemSummary(
+              system: s,
+              gameCount: counts[s.id]!,
+              photoAsset: ifBundled(s.imageAsset),
+              logoFile: MediaPaths.existingFile(s.customLogoPath),
+            ),
+      ];
+      precacheSystemPhotos(context, summaries);
       setState(() {
         _loaded = true;
-        _systems = [
-          for (final s in systems)
-            if (counts.containsKey(s.id))
-              SystemSummary(
-                system: s,
-                gameCount: counts[s.id]!,
-                photoAsset: ifBundled(s.imageAsset),
-                logoFile: MediaPaths.existingFile(s.customLogoPath),
-              ),
-        ];
+        _systems = summaries;
       });
     }
   }
@@ -89,7 +112,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
         foregroundColor: Colors.white,
         toolbarHeight: 64,
         title: const SizedBox(height: 44, child: AttractModeLogo()),
-        actions: [SettingsScreen.cog(context, widget.store)],
+        actions: [
+          if (_systems.isNotEmpty)
+            IconButton(
+              key: const Key('home-layout-toggle'),
+              icon: Icon(_wide ? Icons.view_carousel : Icons.view_agenda),
+              tooltip: _wide ? 'Side-by-side cards' : 'Stacked wide cards',
+              onPressed: _toggleLayout,
+            ),
+          SettingsScreen.cog(context, widget.store),
+        ],
       ),
       body: Stack(
         fit: StackFit.expand,
@@ -101,6 +133,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
           const ColoredBox(color: Color(0x33000000)),
           if (_loaded && _systems.isEmpty)
             const EmptyJournalHint()
+          else if (_systems.isNotEmpty && _wide)
+            Padding(
+              padding: const EdgeInsets.only(top: _wideHeadingHeight),
+              child: VerticalSystemCarousel(
+                systems: _systems,
+                onOpen: _openSystem,
+              ),
+            )
           else if (_systems.isNotEmpty)
             SystemCarousel(systems: _systems, onOpen: _openSystem),
           if (_loaded)
@@ -111,6 +151,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 // (or of the empty-journal message).
                 final space = _systems.isEmpty
                     ? EmptyJournalHint.messageTopFor(h)
+                    : _wide
+                    ? _wideHeadingHeight
                     : SystemCarousel.cardTopFor(h);
                 return Align(
                   alignment: Alignment.topCenter,

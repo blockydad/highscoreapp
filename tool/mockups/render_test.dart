@@ -96,6 +96,10 @@ void main() {
         await g('atari-lynx', 'California Games');
         return;
       }
+      if (variant == 'st') {
+        await g('atari-st', 'Dungeon Master');
+        return;
+      }
       if (variant == 'tg') {
         await g('turbografx-16', 'Bonk\'s Adventure');
         return;
@@ -205,6 +209,18 @@ void main() {
     await tester.runAsync(() => repo.setSystemLogo(ids['atari-2600']!, null));
   });
 
+  testWidgets('home wide cards', (tester) async {
+    await setup(tester);
+    await tester.runAsync(() => repo.setSystemLogo(ids['atari-2600']!, 'logos/atari-2600.png'));
+    final s = await tester.runAsync(() => store(premium: true));
+    await tester.runAsync(() => s!.prefs.setString('home_layout', 'wide'));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await shot(tester, '18-home-wide-cards');
+    await tester.drag(find.byKey(const Key('vertical-carousel')), const Offset(0, -420));
+    await shot(tester, '19-home-wide-cards-scrolled');
+    await tester.runAsync(() => repo.setSystemLogo(ids['atari-2600']!, null));
+  });
+
   testWidgets('game boy card', (tester) async {
     await setup(tester, variant: 'gb');
     await tester.runAsync(() async {
@@ -239,6 +255,18 @@ void main() {
     final s = await tester.runAsync(() => store(premium: false));
     await tester.pumpWidget(app(LibraryScreen(store: s!)));
     await shot(tester, '16-lynx-card');
+  });
+
+  testWidgets('atari st card', (tester) async {
+    await setup(tester, variant: 'st');
+    await tester.runAsync(() async {
+      for (final g in await repo.getGames()) {
+        if (g.systemId != ids['atari-st']) await repo.deleteGame(g.id);
+      }
+    });
+    final s = await tester.runAsync(() => store(premium: false));
+    await tester.pumpWidget(app(LibraryScreen(store: s!)));
+    await shot(tester, '20-atari-st-card');
   });
 
   testWidgets('games list view', (tester) async {
