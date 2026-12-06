@@ -10,6 +10,7 @@ import 'package:highscoreapp/services/screenscraper_service.dart';
 import 'package:highscoreapp/services/storage_service.dart';
 import 'package:highscoreapp/store.dart';
 import 'package:highscoreapp/ui/library_screen.dart';
+import 'package:highscoreapp/ui/rooms/rooms_screen.dart';
 import 'package:highscoreapp/ui/system_carousel.dart';
 import 'package:highscoreapp/ui/wide_system_carousel.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,9 +56,19 @@ void main() {
       }
     }
 
-    await tester.pumpWidget(MaterialApp(home: LibraryScreen(store: makeStore())));
+    final firstStore = makeStore();
+    await tester.pumpWidget(MaterialApp(home: LibraryScreen(store: firstStore)));
     await settle();
     expect(find.byType(SystemCard), findsWidgets);
+
+    // The couch shows up as soon as the Game Rooms preview is turned on.
+    expect(find.byType(GameRoomsButton), findsNothing);
+    await tester.runAsync(() => firstStore.rooms.setPreview(true));
+    await tester.pump();
+    expect(find.byType(GameRoomsButton), findsOneWidget);
+    await tester.runAsync(() => firstStore.rooms.setPreview(false));
+    await tester.pump();
+    expect(find.byType(GameRoomsButton), findsNothing);
     expect(find.byType(WideSystemCard), findsNothing);
 
     // Flip layout lives in the gear's menu.

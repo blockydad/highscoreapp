@@ -122,7 +122,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
         toolbarHeight: 64,
         title: const SizedBox(height: 44, child: AttractModeLogo()),
         actions: [
-          if (widget.store.rooms.visible) GameRoomsButton(store: widget.store),
+          // Rebuilds when Game Rooms turns on or off (for example the
+          // preview switch in Settings), so the couch appears right away.
+          ListenableBuilder(
+            listenable: widget.store.rooms,
+            builder: (context, _) => widget.store.rooms.visible
+                ? GameRoomsButton(store: widget.store)
+                : const SizedBox.shrink(),
+          ),
           // The gear opens a small menu: Settings, and Flip layout (tall
           // side-by-side cards or stacked wide cards).
           PopupMenuButton<String>(
