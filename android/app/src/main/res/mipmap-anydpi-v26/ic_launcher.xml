@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive icon (Android 8+): full-bleed CRT glass behind the ship and
-     saucer, so the icon looks right under any launcher's mask shape. The
+<!-- Adaptive icon (Android 8+): full-bleed CRT glass behind the flaming
+     joystick, so the icon looks right under any launcher's mask shape. The
      monochrome layer is used for Android 13+ themed icons. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_background" />
