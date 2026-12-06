@@ -71,32 +71,44 @@ Widget systemImage(
   );
 }
 
+/// Box art (or an accent placeholder) in a [width] x [height] slot. The art is
+/// shown whole, scaled to fit and placed by [alignment], with its own corners
+/// rounded, so nothing is cropped whatever its proportions.
 Widget boxArtImage(
   String? path, {
   double width = 64,
   double height = 88,
   List<String>? accent,
+  Alignment alignment = Alignment.bottomCenter,
 }) {
   final file = MediaPaths.existingFile(path);
+  if (file != null) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Align(
+        alignment: alignment,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.file(file, fit: BoxFit.contain),
+        ),
+      ),
+    );
+  }
   return ClipRRect(
     borderRadius: BorderRadius.circular(12),
     child: SizedBox(
       width: width,
       height: height,
-      child: file != null
-          ? Image.file(file, fit: BoxFit.cover)
-          : Container(
-              decoration: accent != null
-                  ? accentDecoration(accent)
-                  : BoxDecoration(
-                      color: Colors.grey.shade800,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-              child: const Icon(
-                Icons.videogame_asset,
-                color: Colors.white54,
+      child: Container(
+        decoration: accent != null
+            ? accentDecoration(accent)
+            : BoxDecoration(
+                color: Colors.grey.shade800,
+                borderRadius: BorderRadius.circular(12),
               ),
-            ),
+        child: const Icon(Icons.videogame_asset, color: Colors.white54),
+      ),
     ),
   );
 }

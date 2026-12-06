@@ -313,6 +313,7 @@ class _AddGameSheetState extends State<AddGameSheet> {
                   width: 72,
                   height: 100,
                   accent: _system?.accentColors,
+                  alignment: Alignment.topCenter,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

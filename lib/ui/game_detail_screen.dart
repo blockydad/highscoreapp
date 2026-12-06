@@ -153,6 +153,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   width: 96,
                   height: 132,
                   accent: system?.accentColors,
+                  alignment: Alignment.topCenter,
                 ),
                 const SizedBox(width: 16),
                 Expanded(
