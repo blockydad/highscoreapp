@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-enum LogoArt { shipAndSaucer, joystick, cabinet, crt, kid, kidRight, kid2, kid3, kid4, kid5, fireStick }
+enum LogoArt { shipAndSaucer, joystick, cabinet, crt, kid, kidRight, kid2, kid3, kid4, kid5, fireStick, fireStick2 }
 
 LogoArt debugLogoArt = LogoArt.shipAndSaucer;
 
@@ -611,6 +611,55 @@ Path _rrect(double l, double t, double r, double b, double rad) =>
         ..quadraticBezierTo(206.0, 64.0, 226.0, 56.0)
         ..quadraticBezierTo(214.0, 78.0, 184.0, 80.0)
         ..quadraticBezierTo(152.0, 82.0, 126.0, 66.0);
+      return (p, const [], const []);
+    case LogoArt.fireStick2:
+      // v2: upright joystick in flat side profile, fire trailing from the
+      // knob, shaft, boot and base as if it is moving fast.
+      final p = Path()
+        ..moveTo(50.0, 150.0)
+        ..lineTo(190.0, 150.0)
+        ..quadraticBezierTo(204.0, 150.0, 204.0, 164.0)
+        ..lineTo(204.0, 176.0)
+        ..quadraticBezierTo(204.0, 190.0, 190.0, 190.0)
+        ..lineTo(50.0, 190.0)
+        ..quadraticBezierTo(36.0, 190.0, 36.0, 176.0)
+        ..lineTo(36.0, 164.0)
+        ..quadraticBezierTo(36.0, 150.0, 50.0, 150.0)
+        ..close()
+        ..moveTo(54.0, 150.0)
+        ..quadraticBezierTo(54.0, 138.0, 66.0, 138.0)
+        ..lineTo(78.0, 138.0)
+        ..quadraticBezierTo(90.0, 138.0, 90.0, 150.0)
+        ..moveTo(100.0, 150.0)
+        ..quadraticBezierTo(102.0, 132.0, 120.0, 132.0)
+        ..quadraticBezierTo(138.0, 132.0, 140.0, 150.0)
+        ..moveTo(113.0, 133.0)
+        ..lineTo(113.0, 77.0)
+        ..moveTo(127.0, 133.0)
+        ..lineTo(127.0, 77.0)
+        ..moveTo(120.0, 78.0)
+        ..quadraticBezierTo(98.0, 78.0, 98.0, 56.0)
+        ..quadraticBezierTo(98.0, 34.0, 120.0, 34.0)
+        ..quadraticBezierTo(142.0, 34.0, 142.0, 56.0)
+        ..quadraticBezierTo(142.0, 78.0, 120.0, 78.0)
+        ..close()
+        ..moveTo(132.0, 37.0)
+        ..quadraticBezierTo(176.0, 22.0, 214.0, 30.0)
+        ..quadraticBezierTo(240.0, 34.0, 256.0, 8.0)
+        ..quadraticBezierTo(264.0, 46.0, 232.0, 58.0)
+        ..quadraticBezierTo(266.0, 58.0, 292.0, 38.0)
+        ..quadraticBezierTo(294.0, 80.0, 254.0, 92.0)
+        ..quadraticBezierTo(288.0, 96.0, 318.0, 80.0)
+        ..quadraticBezierTo(312.0, 120.0, 270.0, 128.0)
+        ..quadraticBezierTo(300.0, 134.0, 326.0, 124.0)
+        ..quadraticBezierTo(316.0, 162.0, 272.0, 168.0)
+        ..quadraticBezierTo(240.0, 172.0, 204.0, 170.0)
+        ..moveTo(127.0, 98.0)
+        ..quadraticBezierTo(160.0, 90.0, 188.0, 96.0)
+        ..quadraticBezierTo(212.0, 100.0, 228.0, 80.0)
+        ..moveTo(140.0, 144.0)
+        ..quadraticBezierTo(180.0, 134.0, 214.0, 136.0)
+        ..quadraticBezierTo(240.0, 138.0, 256.0, 120.0);
       return (p, const [], const []);
     case LogoArt.shipAndSaucer:
       throw StateError('drawn by the logo painter');
