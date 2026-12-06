@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 /// The "Attract Mode" wordmark: ATTRACT over MODE (left edges aligned), with
-/// the electric-blue ship-and-saucer line art from the app icon in the open
+/// the electric-blue flaming-joystick line art from the app icon in the open
 /// space right of MODE. With [showSlogan], "Your scores, attractively logged." runs
 /// underneath in the Atari 8-bit font, spanning exactly ATTRACT's width.
 /// Drawn as vectors so it is sharp on any screen.
@@ -94,15 +94,6 @@ class _LogoPainter extends CustomPainter {
   /// The slogan's caps start this far below MODE's baseline: the same gap
   /// as from ATTRACT's baseline to MODE's cap top.
   static const double _sloganGap = 14;
-
-  // Line art geometry (design units): the ship sits at [_shipPos], turned
-  // [_shipTurn] clockwise; the saucer is [_shotRange] from the ship's nose,
-  // along a line [_shotAngle] above horizontal.
-  static const Offset _shipPos = Offset(62, 150);
-  static const double _shipTurn = 64 * math.pi / 180;
-  static const double _shotAngle = 26 * math.pi / 180;
-  static const double _shotRange = 143;
-  static const double _shipNose = 78 * 0.62;
 
   late final TextPainter _attract = _text('ATTRACT');
   late final TextPainter _mode = _text('MODE');
@@ -211,91 +202,28 @@ class _LogoPainter extends CustomPainter {
     }
   }
 
-  /// Ship lower-left firing three shots at the saucer upper-right, scaled to
-  /// fit [r]'s height, top-aligned and centred across it.
+  /// The flaming joystick (upright stick in flat side profile, fire trailing
+  /// behind it), scaled to fit [r]'s height, top-aligned and centred across.
   void _paintArt(Canvas canvas, Rect r) {
-    const rot = _shipTurn;
-    final nose =
-        _shipPos +
-        Offset(_shipNose * math.sin(rot), -_shipNose * math.cos(rot));
-    final saucerPos =
-        nose +
-        Offset(
-          _shotRange * math.cos(_shotAngle),
-          -_shotRange * math.sin(_shotAngle),
-        );
-    const shipPos = _shipPos;
-
-    // The saucer is a single outline (dome, rim and hull, with no lines
-    // across its body) and the ship a plain triangle: our own shapes.
-    final saucer = Path()
-      ..addPolygon(const [
-        Offset(-22, -50),
-        Offset(22, -50),
-        Offset(34, -26),
-        Offset(92, 4),
-        Offset(50, 34),
-        Offset(-50, 34),
-        Offset(-92, 4),
-        Offset(-34, -26),
-      ], true);
-    final ship = Path()
-      ..addPolygon(const [
-        Offset(0, -78),
-        Offset(46, 58),
-        Offset(-46, 58),
-      ], true);
-
-    final lines = Path()
-      ..addPath(
-        saucer,
-        Offset.zero,
-        matrix4:
-            (Matrix4.identity()
-                  ..translateByDouble(saucerPos.dx, saucerPos.dy, 0, 1)
-                  ..scaleByDouble(0.62, 0.62, 1, 1))
-                .storage,
-      )
-      ..addPath(
-        ship,
-        Offset.zero,
-        matrix4:
-            (Matrix4.identity()
-                  ..translateByDouble(shipPos.dx, shipPos.dy, 0, 1)
-                  ..rotateZ(rot)
-                  ..scaleByDouble(0.62, 0.62, 1, 1))
-                .storage,
-      );
-    final shots = [
-      for (final t in [0.03, 0.27, 0.51]) Offset.lerp(nose, saucerPos, t)!,
-    ];
-    var content = lines.getBounds();
-    for (final c in shots) {
-      content = content.expandToInclude(Rect.fromCircle(center: c, radius: 5));
-    }
-    content = content.inflate(2.5);
+    final content = _flamingJoystick.getBounds().inflate(2.5);
     final s = math.min(r.width / content.width, r.height / content.height);
     canvas.save();
     canvas.translate(r.center.dx - content.width * s / 2, r.top);
     canvas.scale(s);
     canvas.translate(-content.left, -content.top);
-
-    Paint stroke(double blur, double opacity) => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round
-      ..color = electricBlue.withValues(alpha: opacity)
-      ..maskFilter = blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null;
-    Paint dot(double blur, double opacity) => Paint()
-      ..color = electricBlue.withValues(alpha: opacity)
-      ..maskFilter = blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null;
-
     for (final (blur, opacity) in [(8.0, 0.7), (3.0, 0.8), (0.0, 1.0)]) {
-      canvas.drawPath(lines, stroke(blur, opacity));
-      for (final c in shots) {
-        canvas.drawCircle(c, 5, dot(blur, opacity));
-      }
+      canvas.drawPath(
+        _flamingJoystick,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round
+          ..color = electricBlue.withValues(alpha: opacity)
+          ..maskFilter = blur > 0
+              ? MaskFilter.blur(BlurStyle.normal, blur)
+              : null,
+      );
     }
     canvas.restore();
   }
@@ -308,3 +236,49 @@ class _LogoPainter extends CustomPainter {
       old.accent != accent ||
       old.rightAlignLast != rightAlignLast;
 }
+
+/// Flaming joystick line art in design units (the same geometry as the app
+/// icon in design/icon): base with a button and boot, upright stick and ball
+/// knob, a three-point flame trailing right and a free-floating inner flame.
+final Path _flamingJoystick = Path()
+  ..moveTo(50, 150)
+  ..lineTo(190, 150)
+  ..quadraticBezierTo(204, 150, 204, 164)
+  ..lineTo(204, 176)
+  ..quadraticBezierTo(204, 190, 190, 190)
+  ..lineTo(50, 190)
+  ..quadraticBezierTo(36, 190, 36, 176)
+  ..lineTo(36, 164)
+  ..quadraticBezierTo(36, 150, 50, 150)
+  ..close()
+  ..moveTo(54, 150)
+  ..quadraticBezierTo(54, 138, 66, 138)
+  ..lineTo(78, 138)
+  ..quadraticBezierTo(90, 138, 90, 150)
+  ..moveTo(100, 150)
+  ..quadraticBezierTo(102, 132, 120, 132)
+  ..quadraticBezierTo(138, 132, 140, 150)
+  ..moveTo(113, 133)
+  ..lineTo(113, 77)
+  ..moveTo(127, 133)
+  ..lineTo(127, 77)
+  ..moveTo(120, 78)
+  ..quadraticBezierTo(98, 78, 98, 56)
+  ..quadraticBezierTo(98, 34, 120, 34)
+  ..quadraticBezierTo(142, 34, 142, 56)
+  ..quadraticBezierTo(142, 78, 120, 78)
+  ..close()
+  ..moveTo(132, 37)
+  ..quadraticBezierTo(176, 22, 214, 30)
+  ..quadraticBezierTo(240, 34, 258, 8)
+  ..quadraticBezierTo(266, 48, 234, 60)
+  ..quadraticBezierTo(288, 62, 322, 42)
+  ..quadraticBezierTo(328, 100, 258, 116)
+  ..quadraticBezierTo(296, 132, 326, 120)
+  ..quadraticBezierTo(316, 162, 272, 168)
+  ..quadraticBezierTo(240, 172, 204, 170)
+  ..moveTo(162, 88)
+  ..quadraticBezierTo(197, 80, 222, 87)
+  ..quadraticBezierTo(242, 92, 259, 82)
+  ..quadraticBezierTo(250, 109, 223, 116)
+  ..quadraticBezierTo(202, 119, 189, 126);
