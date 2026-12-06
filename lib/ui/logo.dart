@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'alt_art.dart';
+
 /// The "Attract Mode" wordmark: ATTRACT over MODE (left edges aligned), with
 /// the electric-blue ship-and-saucer line art from the app icon in the open
 /// space right of MODE. With [showSlogan], "Your scores, attractively logged." runs
@@ -214,6 +216,10 @@ class _LogoPainter extends CustomPainter {
   /// Ship lower-left firing three shots at the saucer upper-right, scaled to
   /// fit [r]'s height, top-aligned and centred across it.
   void _paintArt(Canvas canvas, Rect r) {
+    if (debugLogoArt != LogoArt.shipAndSaucer) {
+      paintAltArt(canvas, r, debugLogoArt);
+      return;
+    }
     const rot = _shipTurn;
     final nose =
         _shipPos +

@@ -20,6 +20,7 @@ import 'package:highscoreapp/theme.dart';
 import 'package:highscoreapp/ui/card_logo_sheet.dart';
 import 'package:highscoreapp/ui/game_detail_screen.dart';
 import 'package:highscoreapp/ui/library_screen.dart';
+import 'package:highscoreapp/ui/alt_art.dart';
 import 'package:highscoreapp/ui/logo.dart';
 import 'package:highscoreapp/ui/premium.dart';
 import 'package:highscoreapp/ui/request_system_sheet.dart';
@@ -549,5 +550,75 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));
   });
+
+  for (final art in LogoArt.values) {
+    testWidgets('alt art ${art.name}', (tester) async {
+      await setup(tester);
+      debugLogoArt = art;
+      addTearDown(() => debugLogoArt = LogoArt.shipAndSaucer);
+      await tester.pumpWidget(app(SplashScreen(
+        next: (_) => const SizedBox(),
+        duration: const Duration(seconds: 5),
+      )));
+      await tester.runAsync(() => precacheImage(
+          const AssetImage('assets/images/burl.jpg'),
+          tester.element(find.byType(Scaffold))));
+      await tester.pump(const Duration(seconds: 1));
+      await shot(tester, 'alt-splash-${art.name}', settleFirst: false);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 1));
+    });
+    testWidgets('alt icon ${art.name}', (tester) async {
+      await setup(tester);
+      // Icon tile: full-bleed CRT glass with the art in the safe zone.
+      await tester.pumpWidget(app(Scaffold(
+        backgroundColor: const Color(0xFF1D1F24),
+        body: Center(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(90),
+            child: SizedBox(
+              width: 360,
+              height: 360,
+              child: Stack(fit: StackFit.expand, children: [
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment(0, -0.04),
+                      radius: 0.72,
+                      colors: [Color(0xFF0E1F2B), Color(0xFF071019), Color(0xFF020507)],
+                      stops: [0, 0.65, 1],
+                    ),
+                  ),
+                ),
+                CustomPaint(painter: _IconArt(art)),
+              ]),
+            ),
+          ),
+        ),
+      )));
+      await shot(tester, 'alt-icon-${art.name}');
+    });
+  }
 }
 
+
+class _IconArt extends CustomPainter {
+  _IconArt(this.art);
+  final LogoArt art;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scan = Paint()..color = const Color(0x59000000);
+    for (var y = 0.0; y < size.height; y += 2.8) {
+      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 1), scan);
+    }
+    final r = Rect.fromCenter(
+      center: size.center(Offset.zero),
+      width: size.width * 0.58,
+      height: size.height * 0.46,
+    );
+    if (art == LogoArt.shipAndSaucer) return;
+    paintAltArt(canvas, r, art, centreY: true);
+  }
+  @override
+  bool shouldRepaint(_IconArt old) => false;
+}
