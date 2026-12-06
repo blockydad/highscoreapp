@@ -17,11 +17,15 @@ class GameRoomsButton extends StatelessWidget {
   final AppStore store;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-        key: const Key('game-rooms-button'),
-        icon: const CouchPlusIcon(),
-        tooltip: 'Game Rooms',
-        onPressed: () => openGameRooms(context, store),
+  Widget build(BuildContext context) => Transform.translate(
+        // Snug against the settings cog and level with it, as in the mockup.
+        offset: const Offset(10, 1),
+        child: IconButton(
+          key: const Key('game-rooms-button'),
+          icon: const CouchPlusIcon(),
+          tooltip: 'Game Rooms',
+          onPressed: () => openGameRooms(context, store),
+        ),
       );
 }
 
