@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-enum LogoArt { shipAndSaucer, joystick, cabinet, crt }
+enum LogoArt { shipAndSaucer, joystick, cabinet, crt, kid, kidRight }
 
 LogoArt debugLogoArt = LogoArt.shipAndSaucer;
 
@@ -69,6 +69,69 @@ Path _rrect(double l, double t, double r, double b, double rad) =>
         p,
         [(const Offset(118, 14), 6.0), (const Offset(176, 22), 6.0)],
         const [('HI', Offset(64, 104), 30.0)],
+      );
+    case LogoArt.kid:
+    case LogoArt.kidRight:
+      // A shaggy-haired kid in profile, hunched forward over a joystick.
+      // Drawn upright facing right, then sheared so the kid leans in; for
+      // [LogoArt.kid] mirrored so the kid faces MODE, with the joystick lower
+      // left and the head upper right, like the ship and saucer.
+      const centre = Offset(68, 48);
+      const hair = [
+        Offset(40, 82), Offset(29, 70), Offset(28, 56), Offset(27, 42),
+        Offset(35, 28), Offset(47, 18), Offset(62, 12), Offset(78, 12),
+        Offset(92, 18), Offset(102, 28), Offset(105, 40), Offset(99, 47),
+      ];
+      final body = Path()
+        ..moveTo(10, 150)
+        ..cubicTo(8, 124, 14, 104, 30, 96)
+        ..lineTo(44, 86)
+        ..lineTo(hair.first.dx, hair.first.dy);
+      for (var k = 1; k < hair.length; k++) {
+        final a = hair[k - 1], b = hair[k];
+        final mid = (a + b) / 2;
+        final out = mid - centre;
+        final c = mid + out / out.distance * 9;
+        body.quadraticBezierTo(c.dx, c.dy, b.dx, b.dy);
+      }
+      body
+        // face: nose, lips, chin
+        ..lineTo(103, 50)
+        ..lineTo(111, 58)
+        ..lineTo(104, 62)
+        ..lineTo(106, 67)
+        ..lineTo(103, 70)
+        ..lineTo(104, 76)
+        ..quadraticBezierTo(97, 83, 90, 83)
+        // neck and chest
+        ..lineTo(90, 93)
+        ..cubicTo(100, 102, 104, 118, 102, 150);
+      final figure = Path()
+        ..addPath(body, Offset.zero)
+        // arm reaching forward and down to the stick
+        ..moveTo(62, 104)
+        ..lineTo(98, 130)
+        ..lineTo(134, 110);
+      // Lean: shift each point forward by 0.3 x its height above the floor.
+      final lean = Matrix4.identity()
+        ..setEntry(0, 1, -0.3)
+        ..setEntry(0, 3, 45);
+      final p = Path()
+        ..addPath(figure.transform(lean.storage), Offset.zero)
+        // joystick: base, shaft, ball top in the kid's hand
+        ..addRRect(RRect.fromLTRBR(124, 130, 198, 148, const Radius.circular(6)))
+        ..moveTo(156, 130)
+        ..lineTo(153, 112)
+        ..addOval(Rect.fromCircle(center: const Offset(152, 104), radius: 9));
+      final dots = [(const Offset(182, 139), 5.0)];
+      if (a == LogoArt.kidRight) return (p, dots, const []);
+      final m = Matrix4.identity()
+        ..translateByDouble(210, 0, 0, 1)
+        ..scaleByDouble(-1, 1, 1, 1);
+      return (
+        p.transform(m.storage),
+        [for (final (c, r) in dots) (Offset(210 - c.dx, c.dy), r)],
+        const [],
       );
     case LogoArt.shipAndSaucer:
       throw StateError('drawn by the logo painter');
