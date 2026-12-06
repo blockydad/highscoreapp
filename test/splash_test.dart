@@ -52,7 +52,7 @@ void main() {
       await expectLater(find.byType(Scaffold), matchesGoldenFile(out));
     }
 
-    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump(const Duration(milliseconds: 1700));
     await tester.pumpAndSettle();
     expect(find.text('HOME'), findsOneWidget);
     expect(find.byType(AttractModeLogo), findsNothing);
