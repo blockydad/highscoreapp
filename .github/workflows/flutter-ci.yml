@@ -57,6 +57,28 @@ jobs:
         with:
           name: highscore-arm64.apk
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+      # Google Play needs an Android App Bundle (.aab), not an APK. It is
+      # signed with the same permanent key, which Play treats as the upload key.
+      # The build number is the CI run number, so every bundle uploads as a
+      # newer versionCode than the last.
+      - run: >-
+          flutter build appbundle --release --build-number=${{ github.run_number }}
+          --dart-define=RC_ANDROID_API_KEY=${{ secrets.RC_ANDROID_API_KEY }}
+          --dart-define=SS_DEVID=${{ secrets.SS_DEVID }}
+          --dart-define=SS_DEVPASSWORD=${{ secrets.SS_DEVPASSWORD }}
+          --dart-define=SS_USER=${{ secrets.SS_USER }}
+          --dart-define=SS_PASSWORD=${{ secrets.SS_PASSWORD }}
+        env:
+          HIGHSCORE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - name: Check the bundle is signed with the upload key
+        run: |
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile "$AAB" | tee aab-certs.txt
+          tr -d ':' < aab-certs.txt | grep -qi "4d1421dcb8cc8c98c87786354491cb01cdfc5c5e88fdb24fc3433526c248eec1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: highscore-play.aab
+          path: build/app/outputs/bundle/release/app-release.aab
 
   firebase:
     name: Game Rooms rules and functions
@@ -98,7 +120,8 @@ jobs:
           mkdir -p out
           cp "$(find dist/highscore-debug.apk -type f -name '*.apk' | head -1)" out/highscore-debug.apk
           cp "$(find dist/highscore-arm64.apk -type f -name '*.apk' | head -1)" out/highscore-arm64.apk
+          cp "$(find dist/highscore-play.aab -type f -name '*.aab' | head -1)" out/highscore-play.aab
           if ! gh release view dev-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create dev-latest --title "Dev builds" --notes "Automated APKs from PR CI. highscore-arm64.apk is the small release build for phones; highscore-debug.apk is the large debug build." --prerelease --repo "$GITHUB_REPOSITORY"
           fi
-          gh release upload dev-latest out/highscore-debug.apk out/highscore-arm64.apk --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload dev-latest out/highscore-debug.apk out/highscore-arm64.apk out/highscore-play.aab --clobber --repo "$GITHUB_REPOSITORY"
