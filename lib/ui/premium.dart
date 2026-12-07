@@ -20,6 +20,7 @@ enum PremiumFeature {
   customLogo,
   cloudBackup,
   requestSystem,
+  gameRooms,
 }
 
 extension PremiumFeatureText on PremiumFeature {
@@ -33,6 +34,7 @@ extension PremiumFeatureText on PremiumFeature {
         PremiumFeature.customLogo => Icons.style,
         PremiumFeature.cloudBackup => Icons.cloud_sync,
         PremiumFeature.requestSystem => Icons.add_box,
+        PremiumFeature.gameRooms => Icons.weekend_outlined,
       };
 
   String get title => switch (this) {
@@ -45,6 +47,7 @@ extension PremiumFeatureText on PremiumFeature {
         PremiumFeature.customLogo => 'Make the cards yours',
         PremiumFeature.cloudBackup => 'Back up automatically',
         PremiumFeature.requestSystem => 'Missing a system?',
+        PremiumFeature.gameRooms => 'Unlock Game Rooms',
       };
 
   String get body => switch (this) {
@@ -73,6 +76,10 @@ extension PremiumFeatureText on PremiumFeature {
         PremiumFeature.requestSystem =>
           'Premium members can request a system the app doesn\'t have yet, '
               'and we\'ll look at adding it.',
+        PremiumFeature.gameRooms =>
+          'Create and join rooms with friends, share chosen scores with '
+              'chosen people, and get pinged when someone beats you. '
+              'Everyone in a room needs Premium.',
       };
 }
 

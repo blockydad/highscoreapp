@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'repository.dart';
+import 'rooms/rooms_service.dart';
 import 'services/cloud_backup_service.dart';
 import 'services/entitlement_service.dart';
 import 'services/libretro_boxart_service.dart';
@@ -20,10 +21,13 @@ class AppStore extends ChangeNotifier {
     CloudBackupService? cloud,
     SystemRequestService? systemRequests,
     Prefs? prefs,
+    RoomsService? rooms,
   })  : prefs = prefs ?? DevicePrefs(),
         libretro = libretro ?? LibretroBoxArtService(storage: storage),
         cloud = cloud ?? CloudBackupService(repo: repo),
-        systemRequests = systemRequests ?? SystemRequestService();
+        systemRequests = systemRequests ?? SystemRequestService() {
+    this.rooms = rooms ?? RoomsService(prefs: this.prefs);
+  }
 
   final AppRepository repo;
   final StorageService storage;
@@ -36,6 +40,10 @@ class AppStore extends ChangeNotifier {
   /// Small UI preferences (such as list or tile view).
   final Prefs prefs;
 
+  /// Game Rooms: hidden unless Firebase is configured or the offline
+  /// preview is on.
+  late final RoomsService rooms;
+
   ThemeMode themeMode = ThemeMode.system;
 
   bool get isPremium => entitlements.isPremium;
@@ -43,6 +51,7 @@ class AppStore extends ChangeNotifier {
   void attachEntitlements() {
     entitlements.addListener(notifyListeners);
     cloud.addListener(notifyListeners);
+    rooms.addListener(notifyListeners);
   }
 
   void setThemeMode(ThemeMode mode) {

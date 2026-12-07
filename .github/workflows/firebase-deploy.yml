@@ -1,0 +1,55 @@
+name: Deploy Game Rooms backend
+
+# Deploys Firestore rules and indexes and the Cloud Functions in firebase/
+# when they change on main, or on demand. Needs two repository secrets
+# (see the "Game Rooms Phase 1: your setup steps" doc):
+#   FIREBASE_SERVICE_ACCOUNT  JSON key of the github-deploy service account
+#   FIREBASE_PROJECT_ID       the Firebase project ID
+# Without them the job explains what's missing and stops.
+
+on:
+  push:
+    branches: [main]
+    paths: ['firebase/**', '.github/workflows/firebase-deploy.yml', 'android/app/google-services.json']
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      PROJECT: ${{ secrets.FIREBASE_PROJECT_ID }}
+    steps:
+      - name: Check secrets
+        working-directory: .
+        run: |
+          if [ -z "$SA" ] || [ -z "$PROJECT" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT or FIREBASE_PROJECT_ID is not set; nothing deployed."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+      - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/functions/package-lock.json
+      - uses: google-github-actions/auth@v2
+        if: env.SKIP != '1'
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Install
+        if: env.SKIP != '1'
+        run: npm --prefix functions ci
+      - name: Deploy rules, indexes and functions
+        if: env.SKIP != '1'
+        # --force accepts the default cleanup policy for old function images.
+        run: npx --prefix functions firebase deploy --only firestore,functions --project "$PROJECT" --non-interactive --force

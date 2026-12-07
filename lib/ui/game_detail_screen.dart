@@ -8,6 +8,8 @@ import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_score_sheet.dart';
 import 'journal_icon.dart';
+import 'rooms/share_to_rooms_sheet.dart';
+import 'rooms/couch_plus_icon.dart';
 import 'score_history.dart';
 import 'share_card.dart';
 import 'settings_screen.dart';
@@ -272,6 +274,19 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                             isPersonalBest: s.score == best,
                           ),
                         ),
+                        if (widget.store.rooms.visible && system != null)
+                          IconButton(
+                            key: ValueKey('share-to-rooms-${s.id}'),
+                            icon: const CouchPlusIcon(),
+                            tooltip: 'Share to Game Rooms',
+                            onPressed: () => openShareToRooms(
+                              context,
+                              widget.store,
+                              game: game,
+                              system: system,
+                              score: s,
+                            ),
+                          ),
                         IconButton(
                           icon: const Icon(Icons.delete_outline),
                           tooltip: 'Delete score',

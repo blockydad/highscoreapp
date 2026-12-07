@@ -7,6 +7,7 @@ import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_game_sheet.dart';
 import 'logo.dart';
+import 'rooms/rooms_screen.dart';
 import 'settings_screen.dart';
 import 'system_carousel.dart';
 import 'system_games_screen.dart';
@@ -121,14 +122,50 @@ class _LibraryScreenState extends State<LibraryScreen> {
         toolbarHeight: 64,
         title: const SizedBox(height: 44, child: AttractModeLogo()),
         actions: [
-          if (_systems.isNotEmpty)
-            IconButton(
-              key: const Key('home-layout-toggle'),
-              icon: Icon(_wide ? Icons.view_carousel : Icons.view_agenda),
-              tooltip: _wide ? 'Side-by-side cards' : 'Stacked wide cards',
-              onPressed: _toggleLayout,
-            ),
-          SettingsScreen.cog(context, widget.store),
+          // Rebuilds when Game Rooms turns on or off (for example the
+          // preview switch in Settings), so the couch appears right away.
+          ListenableBuilder(
+            listenable: widget.store.rooms,
+            builder: (context, _) => widget.store.rooms.visible
+                ? GameRoomsButton(store: widget.store)
+                : const SizedBox.shrink(),
+          ),
+          // The gear opens a small menu: Settings, and Flip layout (tall
+          // side-by-side cards or stacked wide cards).
+          PopupMenuButton<String>(
+            key: const Key('home-gear-menu'),
+            icon: const Icon(Icons.settings),
+            tooltip: 'Settings and layout',
+            onSelected: (v) {
+              if (v == 'settings') {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SettingsScreen(store: widget.store),
+                  ),
+                );
+              } else if (v == 'layout') {
+                _toggleLayout();
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'settings',
+                child: ListTile(
+                  leading: Icon(Icons.settings),
+                  title: Text('Settings'),
+                ),
+              ),
+              PopupMenuItem(
+                key: const Key('home-layout-toggle'),
+                value: 'layout',
+                enabled: _systems.isNotEmpty,
+                child: ListTile(
+                  leading: Icon(_wide ? Icons.view_carousel : Icons.view_agenda),
+                  title: const Text('Flip layout'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       body: Stack(

@@ -25,6 +25,9 @@ Future<void> main() async {
     entitlements: entitlements,
   );
   await store.cloud.load();
+  // Reads the bundled Firebase config if there is one; no network, and no
+  // account until a Premium player opens Game Rooms.
+  await store.rooms.init();
   store.attachEntitlements();
   // Premium automatic backup runs whenever the app goes to the background,
   // and the home-screen widgets pick up any new scores then too.

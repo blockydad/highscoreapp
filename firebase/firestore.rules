@@ -1,0 +1,98 @@
+rules_version = '2';
+
+// Game Rooms security rules.
+//
+// Clients write only two things directly: push tokens on their own private
+// user document, and their own shared scores. Rooms, members, invite codes
+// and names change only through Cloud Functions (functions/src/index.ts),
+// which use the Admin SDK and are not bound by these rules.
+//
+// User images never reach the cloud: there is no Storage bucket, and a
+// shared score may hold only the fields listed in validScore(), with short
+// strings. The one art field is a libretro-thumbnails file name, so it
+// cannot carry a path, URL, or data URI.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function roomData(roomId) {
+      return get(/databases/$(database)/documents/rooms/$(roomId)).data;
+    }
+
+    function isMember(roomId) {
+      return signedIn() && request.auth.uid in roomData(roomId).memberIds;
+    }
+
+    function optString(d, key, max) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= max);
+    }
+
+    function validScore(d) {
+      return d.keys().hasOnly([
+          'uid', 'gameKey', 'gameTitle', 'systemName', 'systemKey', 'score',
+          'achievedOn', 'mode', 'difficulty', 'artFile', 'audience', 'createdAt'
+        ])
+        && d.keys().hasAll([
+          'uid', 'gameKey', 'gameTitle', 'systemName', 'score', 'achievedOn',
+          'audience', 'createdAt'
+        ])
+        && d.uid == request.auth.uid
+        && d.gameKey is string && d.gameKey.size() > 0 && d.gameKey.size() <= 120
+        && d.gameTitle is string && d.gameTitle.size() > 0 && d.gameTitle.size() <= 120
+        && d.systemName is string && d.systemName.size() <= 60
+        && optString(d, 'systemKey', 40)
+        && d.score is int && d.score >= 0
+        && d.achievedOn is string && d.achievedOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && optString(d, 'mode', 40)
+        && optString(d, 'difficulty', 40)
+        && (!('artFile' in d) || d.artFile == null
+            || (d.artFile is string && d.artFile.size() <= 200
+                && d.artFile.matches('^[^/\\\\:]+[.]png$')))
+        && d.audience is list
+        && d.audience.size() >= 1 && d.audience.size() <= 26
+        && request.auth.uid in d.audience
+        && d.createdAt == request.time;
+    }
+
+    // Private: only the player reads it. Clients may change push tokens only.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['pushTokens'])
+        && request.resource.data.pushTokens is list
+        && request.resource.data.pushTokens.size() <= 10;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pushTokens'])
+        && request.resource.data.pushTokens is list
+        && request.resource.data.pushTokens.size() <= 10;
+      allow delete: if false;
+    }
+
+    match /rooms/{roomId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
+      allow write: if false;
+
+      match /members/{memberId} {
+        allow read: if isMember(roomId);
+        allow write: if false;
+      }
+
+      match /scores/{scoreId} {
+        // Only members the score was shared with ('*' = the whole room).
+        allow read: if isMember(roomId)
+          && resource.data.audience.hasAny([request.auth.uid, '*']);
+        allow create: if isMember(roomId) && validScore(request.resource.data);
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow update: if false;
+      }
+    }
+
+    // Invite codes and everything else: server only.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
