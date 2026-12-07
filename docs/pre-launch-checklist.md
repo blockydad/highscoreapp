@@ -2,6 +2,11 @@
 
 Steps to do just before Attract Mode's public launch on Google Play.
 
+## In flight (as of Dec 7, 2026)
+
+- Google Play developer account: pending identity verification.
+- Twin Galaxies: response expected around Dec 7–8.
+
 ## Repository and test builds
 
 1. **Move test builds to Firebase App Distribution first.** Today testers
