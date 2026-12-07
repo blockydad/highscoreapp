@@ -127,6 +127,12 @@ class LibretroBoxArtService {
         .firstMatch(s.trim());
     if (the != null) s = 'the ${the.group(1)}${the.group(2) ?? ''}';
     s = s.toLowerCase().replaceAll('&', 'and');
+    // "Street Fighter 2" and "Street Fighter II" are the same game.
+    const roman = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix'];
+    s = s.replaceAllMapped(
+      RegExp(r'(?<![a-z0-9.])([2-9])(?![a-z0-9.])'),
+      (m) => roman[int.parse(m[1]!)],
+    );
     return s.replaceAll(RegExp(r'[^a-z0-9]'), '');
   }
 

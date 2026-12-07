@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rooms/rooms_backend.dart';
 import '../../rooms/rooms_models.dart';
 import '../../store.dart';
+import '../journal_icon.dart';
 import '../premium.dart';
 import 'create_room_screen.dart';
 import 'join_room_sheet.dart';
@@ -18,21 +19,21 @@ class GameRoomsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Transform.translate(
-        // Level with the gear: the couch's drawing sits a touch high.
-        offset: const Offset(0, 1),
-        child: IconButton(
-          key: const Key('game-rooms-button'),
-          icon: const CouchPlusIcon(),
-          tooltip: 'Game Rooms',
-          onPressed: () => openGameRooms(context, store),
-        ),
-      );
+    // Level with the gear: the couch's drawing sits a touch high.
+    offset: const Offset(0, 1),
+    child: IconButton(
+      key: const Key('game-rooms-button'),
+      icon: const CouchPlusIcon(),
+      tooltip: 'Game Rooms',
+      onPressed: () => openGameRooms(context, store),
+    ),
+  );
 }
 
 Future<void> openGameRooms(BuildContext context, AppStore store) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => RoomsScreen(store: store)),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => RoomsScreen(store: store)));
 
 /// Game Rooms home: the Premium gate, sign-in, then the list of rooms.
 class RoomsScreen extends StatefulWidget {
@@ -91,10 +92,10 @@ class _RoomsScreenState extends State<RoomsScreen> {
   }
 
   Future<void> _open(String roomId) => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => RoomScreen(store: widget.store, roomId: roomId),
-        ),
-      );
+    MaterialPageRoute<void>(
+      builder: (_) => RoomScreen(store: widget.store, roomId: roomId),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +130,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
           appBar: AppBar(
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
+            toolbarHeight: homeToolbarHeight,
             title: const Text('Game Rooms'),
             actions: [
               if (premium && signedIn)
@@ -148,19 +150,23 @@ class _RoomsScreenState extends State<RoomsScreen> {
                 ),
             ],
           ),
-          floatingActionButton: premium && signedIn && named
-              ? FloatingActionButton(
-                  key: const Key('create-room-fab'),
-                  tooltip: 'Create a room',
-                  backgroundColor: Colors.black,
-                  foregroundColor: neonBlue,
-                  shape: const CircleBorder(
-                    side: BorderSide(color: neonBlue, width: 2.5),
-                  ),
-                  onPressed: _create,
-                  child: const Icon(Icons.add, size: 32),
-                )
-              : null,
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
+          floatingActionButton: backToJournalRow(
+            action: premium && signedIn && named
+                ? FloatingActionButton(
+                    key: const Key('create-room-fab'),
+                    tooltip: 'Create a room',
+                    backgroundColor: Colors.black,
+                    foregroundColor: neonBlue,
+                    shape: const CircleBorder(
+                      side: BorderSide(color: neonBlue, width: 2.5),
+                    ),
+                    onPressed: _create,
+                    child: const Icon(Icons.add, size: 32),
+                  )
+                : null,
+          ),
           body: WoodBackground(child: SafeArea(child: body)),
         );
       },
@@ -175,37 +181,41 @@ class _Locked extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-        children: [
-          const NeonHeading('Game Rooms'),
-          GlassCard(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              children: [
-                const PremiumTag(color: neonBlue),
-                const SizedBox(height: 12),
-                const Text(
-                  'Unlock Game Rooms',
-                  style: TextStyle(fontFamily: 'Righteous', fontSize: 24, color: Colors.white),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Create and join rooms, share chosen scores with chosen '
-                  'friends, and get pinged when someone beats you.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, fontSize: 15),
-                ),
-                const SizedBox(height: 18),
-                NeonButton(
-                  label: 'Unlock Premium',
-                  onPressed: () =>
-                      showUpgradePrompt(context, store, PremiumFeature.gameRooms),
-                ),
-              ],
+    padding: EdgeInsets.fromLTRB(18, 0, 18, backToJournalPadding(context)),
+    children: [
+      const NeonHeading('Game Rooms', matchHome: true),
+      GlassCard(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          children: [
+            const PremiumTag(color: neonBlue),
+            const SizedBox(height: 12),
+            const Text(
+              'Unlock Game Rooms',
+              style: TextStyle(
+                fontFamily: 'Righteous',
+                fontSize: 24,
+                color: Colors.white,
+              ),
             ),
-          ),
-        ],
-      );
+            const SizedBox(height: 8),
+            const Text(
+              'Create and join rooms, share chosen scores with chosen '
+              'friends, and get pinged when someone beats you.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white70, fontSize: 15),
+            ),
+            const SizedBox(height: 18),
+            NeonButton(
+              label: 'Unlock Premium',
+              onPressed: () =>
+                  showUpgradePrompt(context, store, PremiumFeature.gameRooms),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class _SignIn extends StatefulWidget {
@@ -241,20 +251,32 @@ class _SignInState extends State<_SignIn> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+      padding: EdgeInsets.fromLTRB(18, 0, 18, backToJournalPadding(context)),
       children: [
-        const NeonHeading('Game Rooms'),
+        const NeonHeading('Game Rooms', matchHome: true),
         GlassCard(
           padding: const EdgeInsets.all(22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(child: CouchPlusIcon(size: 56, color: neonBlue, plusColor: Colors.white)),
+              const Center(
+                child: CouchPlusIcon(
+                  size: 56,
+                  color: neonBlue,
+                  plusColor: Colors.white,
+                ),
+              ),
               const SizedBox(height: 10),
               Text(
-                widget.signedIn ? 'Pick your room name' : 'Sign in to join the fun',
+                widget.signedIn
+                    ? 'Pick your room name'
+                    : 'Sign in to join the fun',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontFamily: 'Righteous', fontSize: 23, color: Colors.white),
+                style: const TextStyle(
+                  fontFamily: 'Righteous',
+                  fontSize: 23,
+                  color: Colors.white,
+                ),
               ),
               const SizedBox(height: 8),
               const Text(
@@ -267,7 +289,10 @@ class _SignInState extends State<_SignIn> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  border: Border.all(color: const Color(0xFF2F3D46), width: 1.5),
+                  border: Border.all(
+                    color: const Color(0xFF2F3D46),
+                    width: 1.5,
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Row(
@@ -292,13 +317,22 @@ class _SignInState extends State<_SignIn> {
                     backgroundColor: Colors.white,
                     foregroundColor: Colors.black87,
                     minimumSize: const Size.fromHeight(52),
-                    textStyle: const TextStyle(fontFamily: 'Righteous', fontSize: 18),
+                    textStyle: const TextStyle(
+                      fontFamily: 'Righteous',
+                      fontSize: 18,
+                    ),
                   ),
                   icon: const Text(
                     'G',
-                    style: TextStyle(color: Color(0xFF4285F4), fontSize: 22, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Color(0xFF4285F4),
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  label: Text(widget.demo ? 'Continue (preview)' : 'Continue with Google'),
+                  label: Text(
+                    widget.demo ? 'Continue (preview)' : 'Continue with Google',
+                  ),
                   onPressed: widget.busy ? null : widget.onSignIn,
                 )
               else ...[
@@ -310,7 +344,11 @@ class _SignInState extends State<_SignIn> {
                   autofocus: true,
                   maxLength: RoomLimits.maxPlayerName,
                   textCapitalization: TextCapitalization.characters,
-                  style: const TextStyle(fontFamily: 'EightBitAtari', letterSpacing: 3, color: Colors.white),
+                  style: const TextStyle(
+                    fontFamily: 'EightBitAtari',
+                    letterSpacing: 3,
+                    color: Colors.white,
+                  ),
                   decoration: const InputDecoration(
                     border: OutlineInputBorder(),
                     helperText: 'Shown on high score tables.',
@@ -321,7 +359,9 @@ class _SignInState extends State<_SignIn> {
                 NeonButton(
                   label: 'Save',
                   busy: widget.busy,
-                  onPressed: _clean.isEmpty ? null : () => widget.onName(_clean),
+                  onPressed: _clean.isEmpty
+                      ? null
+                      : () => widget.onName(_clean),
                 ),
               ],
             ],
@@ -352,8 +392,10 @@ class _RoomList extends StatelessWidget {
       builder: (context, snap) {
         if (snap.hasError) {
           return Center(
-            child: Text('Could not load rooms: ${snap.error}',
-                style: const TextStyle(color: Colors.white)),
+            child: Text(
+              'Could not load rooms: ${snap.error}',
+              style: const TextStyle(color: Colors.white),
+            ),
           );
         }
         if (!snap.hasData) {
@@ -361,9 +403,14 @@ class _RoomList extends StatelessWidget {
         }
         final rooms = snap.data!;
         return ListView(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 96),
+          padding: EdgeInsets.fromLTRB(
+            18,
+            0,
+            18,
+            backToJournalPadding(context),
+          ),
           children: [
-            const NeonHeading('Game Rooms'),
+            const NeonHeading('Game Rooms', matchHome: true),
             if (rooms.isEmpty)
               _Empty(onCreate: onCreate, onJoin: onJoin)
             else ...[
@@ -376,14 +423,22 @@ class _RoomList extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(r.name,
-                            style: const TextStyle(
-                                fontFamily: 'Righteous', fontSize: 22, color: Colors.white)),
+                        Text(
+                          r.name,
+                          style: const TextStyle(
+                            fontFamily: 'Righteous',
+                            fontSize: 22,
+                            color: Colors.white,
+                          ),
+                        ),
                         const SizedBox(height: 6),
                         Text(
                           '${r.memberCount} member${r.memberCount == 1 ? '' : 's'}'
                           '${r.isOwner(backend.uid ?? '') ? ' · you own it' : ''}',
-                          style: const TextStyle(color: Colors.white60, fontSize: 14),
+                          style: const TextStyle(
+                            color: Colors.white60,
+                            fontSize: 14,
+                          ),
                         ),
                       ],
                     ),
@@ -416,35 +471,41 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassCard(
-        padding: const EdgeInsets.fromLTRB(22, 30, 22, 24),
-        child: Column(
-          children: [
-            const AtariLabel('Player 1 ready', color: neonBlue, size: 10),
-            const SizedBox(height: 14),
-            Text(
-              'NO ROOMS\nYET',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'EightBitAtari',
-                fontSize: 20,
-                height: 1.5,
-                letterSpacing: 3,
-                color: neonBlue,
-                shadows: [Shadow(color: neonBlue.withValues(alpha: 0.7), blurRadius: 10)],
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Start a room for your friends, or join one with a code someone '
-              'sent you.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 15),
-            ),
-            const SizedBox(height: 22),
-            NeonButton(label: 'Create a room', onPressed: onCreate),
-            const SizedBox(height: 12),
-            NeonOutlineButton(label: 'Join with a code', icon: Icons.tag, onPressed: onJoin),
-          ],
+    padding: const EdgeInsets.fromLTRB(22, 30, 22, 24),
+    child: Column(
+      children: [
+        const AtariLabel('Player 1 ready', color: neonBlue, size: 10),
+        const SizedBox(height: 14),
+        Text(
+          'NO ROOMS\nYET',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'EightBitAtari',
+            fontSize: 20,
+            height: 1.5,
+            letterSpacing: 3,
+            color: neonBlue,
+            shadows: [
+              Shadow(color: neonBlue.withValues(alpha: 0.7), blurRadius: 10),
+            ],
+          ),
         ),
-      );
+        const SizedBox(height: 12),
+        const Text(
+          'Start a room for your friends, or join one with a code someone '
+          'sent you.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.white70, fontSize: 15),
+        ),
+        const SizedBox(height: 22),
+        NeonButton(label: 'Create a room', onPressed: onCreate),
+        const SizedBox(height: 12),
+        NeonOutlineButton(
+          label: 'Join with a code',
+          icon: Icons.tag,
+          onPressed: onJoin,
+        ),
+      ],
+    ),
+  );
 }

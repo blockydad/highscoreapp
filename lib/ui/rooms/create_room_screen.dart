@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../rooms/rooms_backend.dart';
 import '../../rooms/rooms_models.dart';
 import '../../store.dart';
+import '../journal_icon.dart';
 import '../premium.dart';
 import 'rooms_widgets.dart';
 
@@ -34,8 +35,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   Future<void> _create() async {
     setState(() => _busy = true);
     try {
-      final room = await widget.store.rooms.backend!
-          .createRoom(name: _clean, color: _color);
+      final room = await widget.store.rooms.backend!.createRoom(
+        name: _clean,
+        color: _color,
+      );
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => RoomReadyScreen(room: room)),
@@ -56,12 +59,20 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
+        toolbarHeight: homeToolbarHeight,
         leading: const CloseButton(),
         title: const Text('Create a room'),
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: backToJournalRow(),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            backToJournalPadding(context),
+          ),
           children: [
             const AtariLabel('Room name'),
             const SizedBox(height: 8),
@@ -116,11 +127,19 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(preview,
-                      style: const TextStyle(fontFamily: 'Righteous', fontSize: 21, color: Colors.white)),
+                  Text(
+                    preview,
+                    style: const TextStyle(
+                      fontFamily: 'Righteous',
+                      fontSize: 21,
+                      color: Colors.white,
+                    ),
+                  ),
                   const SizedBox(height: 6),
-                  const Text("1 member · you're the owner",
-                      style: TextStyle(color: Colors.white60, fontSize: 13)),
+                  const Text(
+                    "1 member · you're the owner",
+                    style: TextStyle(color: Colors.white60, fontSize: 13),
+                  ),
                 ],
               ),
             ),
@@ -131,7 +150,11 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
               '· Up to ${RoomLimits.maxMembers} members, all with Premium\n'
               '· Members see only the scores you share with them\n'
               '· You can remove members or reset the invite code anytime',
-              style: TextStyle(color: Colors.white60, fontSize: 15, height: 1.6),
+              style: TextStyle(
+                color: Colors.white60,
+                fontSize: 15,
+                height: 1.6,
+              ),
             ),
             const SizedBox(height: 28),
             NeonButton(
@@ -160,12 +183,20 @@ class RoomReadyScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
+        toolbarHeight: homeToolbarHeight,
         leading: const CloseButton(),
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: backToJournalRow(),
       body: WoodBackground(
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 24, 18, 24),
+            padding: EdgeInsets.fromLTRB(
+              18,
+              24,
+              18,
+              backToJournalPadding(context),
+            ),
             children: [
               Text(
                 'ROOM READY!',
@@ -175,7 +206,12 @@ class RoomReadyScreen extends StatelessWidget {
                   fontSize: 22,
                   letterSpacing: 3,
                   color: neonBlue,
-                  shadows: [Shadow(color: neonBlue.withValues(alpha: 0.8), blurRadius: 12)],
+                  shadows: [
+                    Shadow(
+                      color: neonBlue.withValues(alpha: 0.8),
+                      blurRadius: 12,
+                    ),
+                  ],
                 ),
               ),
               NeonHeading(room.name, size: 24),
@@ -185,9 +221,11 @@ class RoomReadyScreen extends StatelessWidget {
                 'Find it anytime from the Game Rooms button at the top of '
                 'your Game Journal.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFFF0E6CC), fontSize: 14, shadows: [
-                  Shadow(color: Colors.black, blurRadius: 4),
-                ]),
+                style: TextStyle(
+                  color: Color(0xFFF0E6CC),
+                  fontSize: 14,
+                  shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+                ),
               ),
             ],
           ),
@@ -218,36 +256,44 @@ class InviteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassCard(
-        padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
-        child: Column(
-          children: [
-            const Text('Invite your friends',
-                style: TextStyle(fontFamily: 'Righteous', fontSize: 18, color: Colors.white)),
-            const SizedBox(height: 4),
-            const Text('They need Premium to join.',
-                style: TextStyle(color: Colors.white60, fontSize: 13)),
-            const SizedBox(height: 16),
-            RoomCodeTiles(code),
-            const SizedBox(height: 18),
-            NeonButton(
-              label: 'Send the code',
-              onPressed: () => SharePlus.instance.share(
-                ShareParams(text: message(room, code), subject: room.name),
-              ),
-            ),
-            if (onOpen != null) ...[
-              const SizedBox(height: 12),
-              NeonOutlineButton(label: 'Open the room', onPressed: onOpen),
-            ],
-            if (onReset != null) ...[
-              const SizedBox(height: 8),
-              TextButton.icon(
-                icon: const Icon(Icons.refresh, color: neonBlue, size: 18),
-                label: const Text('Reset code', style: TextStyle(color: neonBlue)),
-                onPressed: onReset,
-              ),
-            ],
-          ],
+    padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+    child: Column(
+      children: [
+        const Text(
+          'Invite your friends',
+          style: TextStyle(
+            fontFamily: 'Righteous',
+            fontSize: 18,
+            color: Colors.white,
+          ),
         ),
-      );
+        const SizedBox(height: 4),
+        const Text(
+          'They need Premium to join.',
+          style: TextStyle(color: Colors.white60, fontSize: 13),
+        ),
+        const SizedBox(height: 16),
+        RoomCodeTiles(code),
+        const SizedBox(height: 18),
+        NeonButton(
+          label: 'Send the code',
+          onPressed: () => SharePlus.instance.share(
+            ShareParams(text: message(room, code), subject: room.name),
+          ),
+        ),
+        if (onOpen != null) ...[
+          const SizedBox(height: 12),
+          NeonOutlineButton(label: 'Open the room', onPressed: onOpen),
+        ],
+        if (onReset != null) ...[
+          const SizedBox(height: 8),
+          TextButton.icon(
+            icon: const Icon(Icons.refresh, color: neonBlue, size: 18),
+            label: const Text('Reset code', style: TextStyle(color: neonBlue)),
+            onPressed: onReset,
+          ),
+        ],
+      ],
+    ),
+  );
 }

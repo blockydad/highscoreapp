@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rooms/rooms_models.dart';
 import '../../services/libretro_boxart_service.dart';
 import '../premium.dart';
+import '../system_carousel.dart';
 
 /// Burl woodgrain behind Game Rooms screens, as on the home screen.
 class WoodBackground extends StatelessWidget {
@@ -14,47 +15,68 @@ class WoodBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Stack(
-        fit: StackFit.expand,
-        children: [
-          const Image(
-            image: AssetImage('assets/images/burl.jpg'),
-            fit: BoxFit.cover,
-          ),
-          child,
-        ],
-      );
+    fit: StackFit.expand,
+    children: [
+      const Image(
+        image: AssetImage('assets/images/burl.jpg'),
+        fit: BoxFit.cover,
+      ),
+      child,
+    ],
+  );
 }
 
 /// A title between two glowing electric-blue rules.
 class NeonHeading extends StatelessWidget {
-  const NeonHeading(this.text, {super.key, this.size = 26});
+  const NeonHeading(
+    this.text, {
+    super.key,
+    this.size = 26,
+    this.matchHome = false,
+  });
 
   final String text;
   final double size;
 
+  /// Sit exactly where "Game Journal" sits on the home screen: centred in
+  /// the band between the title bar and the top of the home cards.
+  final bool matchHome;
+
+  /// Height of that band for a screen with the home screen's 64dp title bar.
+  static double homeBandHeight(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final body = mq.size.height - mq.padding.top - homeToolbarHeight;
+    return SystemCarousel.cardTopFor(body);
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget rule() => Expanded(
-          child: Container(
-            height: 2,
-            decoration: BoxDecoration(
-              color: neonBlue,
-              boxShadow: [
-                BoxShadow(color: neonBlue.withValues(alpha: 0.6), blurRadius: 6),
-              ],
-            ),
-          ),
-        );
-    return Semantics(
+      child: Container(
+        height: 2,
+        decoration: BoxDecoration(
+          color: neonBlue,
+          boxShadow: [
+            BoxShadow(color: neonBlue.withValues(alpha: 0.6), blurRadius: 6),
+          ],
+        ),
+      ),
+    );
+    final heading = Semantics(
       header: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+        padding: EdgeInsets.symmetric(
+          horizontal: 28,
+          vertical: matchHome ? 0 : 18,
+        ),
         child: LayoutBuilder(
           builder: (context, c) => Row(
             children: [
               rule(),
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: math.max(0, c.maxWidth - 48)),
+                constraints: BoxConstraints(
+                  maxWidth: math.max(0, c.maxWidth - 48),
+                ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Padding(
@@ -84,8 +106,16 @@ class NeonHeading extends StatelessWidget {
         ),
       ),
     );
+    if (!matchHome) return heading;
+    return SizedBox(
+      height: homeBandHeight(context),
+      child: Center(child: heading),
+    );
   }
 }
+
+/// The home screen's title bar height; Game Rooms screens use the same.
+const double homeToolbarHeight = 64;
 
 /// A dark CRT-glass card with a cream edge and an optional marquee strip.
 class GlassCard extends StatelessWidget {
@@ -116,7 +146,11 @@ class GlassCard extends StatelessWidget {
           colors: [Color(0xFF0D1418), Colors.black],
         ),
         boxShadow: const [
-          BoxShadow(color: Color(0x99000000), blurRadius: 18, offset: Offset(0, 8)),
+          BoxShadow(
+            color: Color(0x99000000),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
       child: ClipRRect(
@@ -149,7 +183,12 @@ class GlassCard extends StatelessWidget {
 
 /// Small spaced-out caps label in the Atari font.
 class AtariLabel extends StatelessWidget {
-  const AtariLabel(this.text, {super.key, this.color = Colors.white60, this.size = 11});
+  const AtariLabel(
+    this.text, {
+    super.key,
+    this.color = Colors.white60,
+    this.size = 11,
+  });
 
   final String text;
   final Color color;
@@ -157,14 +196,14 @@ class AtariLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontFamily: 'EightBitAtari',
-          fontSize: size,
-          letterSpacing: 2,
-          color: color,
-        ),
-      );
+    text.toUpperCase(),
+    style: TextStyle(
+      fontFamily: 'EightBitAtari',
+      fontSize: size,
+      letterSpacing: 2,
+      color: color,
+    ),
+  );
 }
 
 /// An outlined electric-blue button on black, as used for secondary actions.
@@ -182,17 +221,17 @@ class NeonOutlineButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(52),
-          side: const BorderSide(color: neonBlue, width: 2),
-          textStyle: const TextStyle(fontFamily: 'Righteous', fontSize: 18),
-        ),
-        icon: icon == null ? null : Icon(icon, color: neonBlue),
-        label: Text(label),
-        onPressed: onPressed,
-      );
+    style: OutlinedButton.styleFrom(
+      backgroundColor: Colors.black,
+      foregroundColor: Colors.white,
+      minimumSize: const Size.fromHeight(52),
+      side: const BorderSide(color: neonBlue, width: 2),
+      textStyle: const TextStyle(fontFamily: 'Righteous', fontSize: 18),
+    ),
+    icon: icon == null ? null : Icon(icon, color: neonBlue),
+    label: Text(label),
+    onPressed: onPressed,
+  );
 }
 
 /// The invite code as glowing tiles, split into two groups of three.
@@ -204,27 +243,27 @@ class RoomCodeTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget tile(String c) => Container(
-          width: 40,
-          height: 54,
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.black,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: neonBlue, width: 2),
-            boxShadow: [
-              BoxShadow(color: neonBlue.withValues(alpha: 0.35), blurRadius: 10),
-            ],
-          ),
-          child: Text(
-            c,
-            style: const TextStyle(
-              fontFamily: 'EightBitAtari',
-              fontSize: 24,
-              color: neonBlue,
-            ),
-          ),
-        );
+      width: 40,
+      height: 54,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.black,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: neonBlue, width: 2),
+        boxShadow: [
+          BoxShadow(color: neonBlue.withValues(alpha: 0.35), blurRadius: 10),
+        ],
+      ),
+      child: Text(
+        c,
+        style: const TextStyle(
+          fontFamily: 'EightBitAtari',
+          fontSize: 24,
+          color: neonBlue,
+        ),
+      ),
+    );
     final chars = code.split('');
     return Semantics(
       label: 'Room code ${chars.join(' ')}',
@@ -238,7 +277,10 @@ class RoomCodeTiles extends StatelessWidget {
               if (i == 3)
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4),
-                  child: Text('-', style: TextStyle(color: Colors.white54, fontSize: 24)),
+                  child: Text(
+                    '-',
+                    style: TextStyle(color: Colors.white54, fontSize: 24),
+                  ),
                 ),
               tile(chars[i]),
             ],
@@ -320,40 +362,50 @@ class ArcadeTable extends StatelessWidget {
     return Column(
       children: [
         for (var i = 0; i < board.entries.length; i++)
-          Builder(builder: (context) {
-            final e = board.entries[i];
-            final mine = e.uid == me;
-            final color = mine
-                ? neonBlue
-                : i == 0
-                    ? const Color(0xFFFFD38A)
-                    : Colors.white;
-            final style = TextStyle(
-              fontFamily: 'EightBitAtari',
-              fontSize: 15,
-              letterSpacing: 2,
-              color: color,
-              shadows: mine
-                  ? [Shadow(color: neonBlue.withValues(alpha: 0.7), blurRadius: 8)]
-                  : null,
-            );
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(
-                children: [
-                  SizedBox(width: 64, child: Text(ordinal(i + 1), style: style)),
-                  Expanded(
-                    child: Text(
-                      (names[e.uid] ?? '???').toUpperCase(),
-                      style: style,
-                      overflow: TextOverflow.ellipsis,
+          Builder(
+            builder: (context) {
+              final e = board.entries[i];
+              final mine = e.uid == me;
+              final color = mine
+                  ? neonBlue
+                  : i == 0
+                  ? const Color(0xFFFFD38A)
+                  : Colors.white;
+              final style = TextStyle(
+                fontFamily: 'EightBitAtari',
+                fontSize: 15,
+                letterSpacing: 2,
+                color: color,
+                shadows: mine
+                    ? [
+                        Shadow(
+                          color: neonBlue.withValues(alpha: 0.7),
+                          blurRadius: 8,
+                        ),
+                      ]
+                    : null,
+              );
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 64,
+                      child: Text(ordinal(i + 1), style: style),
                     ),
-                  ),
-                  Text(fmt.formatDecimal(e.score), style: style),
-                ],
-              ),
-            );
-          }),
+                    Expanded(
+                      child: Text(
+                        (names[e.uid] ?? '???').toUpperCase(),
+                        style: style,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Text(fmt.formatDecimal(e.score), style: style),
+                  ],
+                ),
+              );
+            },
+          ),
       ],
     );
   }

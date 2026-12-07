@@ -51,7 +51,11 @@ Future<void> openShareToRooms(
 }
 
 class ShareToRoomsSheet extends StatefulWidget {
-  const ShareToRoomsSheet({super.key, required this.store, required this.request});
+  const ShareToRoomsSheet({
+    super.key,
+    required this.store,
+    required this.request,
+  });
 
   final AppStore store;
   final ShareRequest request;
@@ -82,14 +86,18 @@ class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
     String? art;
     if (r.systemKey != null) {
       try {
-        art = await widget.store.libretro
-            .matchFile(systemKey: r.systemKey!, query: r.gameTitle);
+        art = await widget.store.libretro.matchFile(
+          systemKey: r.systemKey!,
+          query: r.gameTitle,
+        );
       } catch (_) {
         // Box art is optional; share without it.
       }
     }
     final request = ShareRequest(
-      gameKey: r.gameKey,
+      gameKey: art != null
+          ? gameKeyForArt(r.systemKey, r.systemName, art)
+          : r.gameKey,
       gameTitle: r.gameTitle,
       systemName: r.systemName,
       systemKey: r.systemKey,
@@ -127,7 +135,9 @@ class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
       if (r.difficulty != null) r.difficulty!,
       r.achievedOn,
     ].join(' · ');
-    final ready = _choices.values.any((c) => c.on && (c.wholeRoom || c.people.isNotEmpty));
+    final ready = _choices.values.any(
+      (c) => c.on && (c.wholeRoom || c.people.isNotEmpty),
+    );
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.75,
@@ -140,17 +150,34 @@ class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
             controller: scroll,
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
             children: [
-              const Text('Share this score',
-                  style: TextStyle(fontFamily: 'Righteous', fontSize: 23, color: Colors.white)),
+              const Text(
+                'Share this score',
+                style: TextStyle(
+                  fontFamily: 'Righteous',
+                  fontSize: 23,
+                  color: Colors.white,
+                ),
+              ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Text(NumberFormat('#,##0').format(r.score),
-                      style: const TextStyle(
-                          fontFamily: 'EightBitAtari', fontSize: 24, color: neonBlue)),
+                  Text(
+                    NumberFormat('#,##0').format(r.score),
+                    style: const TextStyle(
+                      fontFamily: 'EightBitAtari',
+                      fontSize: 24,
+                      color: neonBlue,
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(sub, style: const TextStyle(color: Colors.white60, fontSize: 14)),
+                    child: Text(
+                      sub,
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 14,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -159,15 +186,20 @@ class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
               if (snap.hasData && rooms.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Text("You're not in any rooms yet.",
-                      style: TextStyle(color: Colors.white70)),
+                  child: Text(
+                    "You're not in any rooms yet.",
+                    style: TextStyle(color: Colors.white70),
+                  ),
                 ),
               for (final room in rooms) ..._roomRows(room),
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  border: Border.all(color: const Color(0xFF2F3D46), width: 1.5),
+                  border: Border.all(
+                    color: const Color(0xFF2F3D46),
+                    width: 1.5,
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Row(
@@ -203,9 +235,14 @@ class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
     return [
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
-        title: Text(room.name, style: const TextStyle(color: Colors.white, fontSize: 18)),
-        subtitle: Text('${room.memberCount} members',
-            style: const TextStyle(color: Colors.white60)),
+        title: Text(
+          room.name,
+          style: const TextStyle(color: Colors.white, fontSize: 18),
+        ),
+        subtitle: Text(
+          '${room.memberCount} members',
+          style: const TextStyle(color: Colors.white60),
+        ),
         value: c.on,
         onChanged: (v) => setState(() => c.on = v),
       ),
@@ -221,7 +258,8 @@ class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
                   ButtonSegment(value: false, label: Text('Choose people')),
                 ],
                 selected: {c.wholeRoom},
-                onSelectionChanged: (s) => setState(() => c.wholeRoom = s.first),
+                onSelectionChanged: (s) =>
+                    setState(() => c.wholeRoom = s.first),
               ),
               if (!c.wholeRoom)
                 StreamBuilder<List<RoomMember>>(
@@ -234,8 +272,11 @@ class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
                           FilterChip(
                             label: Text(m.name),
                             selected: c.people.contains(m.uid),
-                            onSelected: (on) => setState(() =>
-                                on ? c.people.add(m.uid) : c.people.remove(m.uid)),
+                            onSelected: (on) => setState(
+                              () => on
+                                  ? c.people.add(m.uid)
+                                  : c.people.remove(m.uid),
+                            ),
                           ),
                     ],
                   ),

@@ -12,6 +12,7 @@ import 'package:highscoreapp/ui/rooms/create_room_screen.dart';
 import 'package:highscoreapp/ui/rooms/room_screen.dart';
 import 'package:highscoreapp/ui/rooms/rooms_screen.dart';
 import 'package:highscoreapp/ui/rooms/rooms_widgets.dart';
+import 'package:highscoreapp/ui/journal_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _NoRepo implements AppRepository {
@@ -42,6 +43,17 @@ void main() {
           isNot(gameKeyFor('atari-7800', 'Atari 7800', 'Joust')));
     });
 
+    test('"2" and "II" match, and box-art names line up with typed titles',
+        () {
+      expect(gameKeyFor('arcade', 'Arcade', 'Street Fighter 2'),
+          gameKeyFor('arcade', 'Arcade', 'Street Fighter II'));
+      expect(gameKeyFor('arcade', 'Arcade', 'Bomberman 64'),
+          isNot(gameKeyFor('arcade', 'Arcade', 'Bomberman VI')));
+      expect(
+          gameKeyForArt('snes', 'SNES', 'Street Fighter II Turbo (USA).png'),
+          gameKeyFor('snes', 'SNES', 'street fighter 2 turbo'));
+    });
+
     test('room codes are cleaned and grouped', () {
       expect(cleanRoomCode('k7q-2xd'), 'K7Q2XD');
       expect(cleanRoomCode('O0 I1'), ''); // look-alikes are never used
@@ -69,6 +81,16 @@ void main() {
       expect(boards, hasLength(3));
       expect(boards.first.gameTitle, 'Missile Command');
     });
+  });
+
+  test('mode and difficulty ignore case, spaces and punctuation', () {
+    final boards = Board.fromScores([
+      _s('a', 'Joust', 100, '2026-01-01', mode: 'Hard'),
+      _s('b', 'Joust', 200, '2026-01-02', mode: ' hard '),
+      _s('c', 'Joust', 300, '2026-01-03', mode: 'HARD!'),
+    ]);
+    expect(boards, hasLength(1));
+    expect(boards.single.entries, hasLength(3));
   });
 
   group('demo backend', () {
@@ -150,6 +172,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('NO ROOMS\nYET'), findsOneWidget);
+    // Same title bar and heading position as the home screen, and the
+    // Back to Journal button.
+    expect(tester.getSize(find.byType(AppBar)).height,
+        64 + MediaQueryData.fromView(tester.view).padding.top);
+    final band = NeonHeading.homeBandHeight(
+        tester.element(find.byType(NeonHeading)));
+    final barBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+    expect(tester.getCenter(find.descendant(of: find.byType(NeonHeading), matching: find.text('Game Rooms'))).dy - barBottom,
+        moreOrLessEquals(band / 2, epsilon: 1));
+    expect(find.byType(BackToJournalButton), findsOneWidget);
     await tester.tap(find.text('Create a room'));
     await tester.pumpAndSettle();
     expect(find.byType(CreateRoomScreen), findsOneWidget);

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../rooms/rooms_backend.dart';
 import '../../rooms/rooms_models.dart';
 import '../../store.dart';
+import '../journal_icon.dart';
 import '../premium.dart';
 import 'create_room_screen.dart';
 import 'rooms_widgets.dart';
@@ -25,10 +26,19 @@ class RoomScreen extends StatelessWidget {
         if (roomsSnap.hasData && room == null) {
           // Left, removed, or the room was deleted.
           return Scaffold(
-            appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+            appBar: AppBar(
+              backgroundColor: Colors.black,
+              foregroundColor: Colors.white,
+              toolbarHeight: homeToolbarHeight,
+            ),
+            floatingActionButtonLocation:
+                FloatingActionButtonLocation.centerFloat,
+            floatingActionButton: backToJournalRow(),
             body: const Center(
-              child: Text("You're not in this room anymore.",
-                  style: TextStyle(color: Colors.white70)),
+              child: Text(
+                "You're not in this room anymore.",
+                style: TextStyle(color: Colors.white70),
+              ),
             ),
           );
         }
@@ -45,6 +55,7 @@ class RoomScreen extends StatelessWidget {
                 appBar: AppBar(
                   backgroundColor: Colors.black,
                   foregroundColor: Colors.white,
+                  toolbarHeight: homeToolbarHeight,
                   title: Text(room?.name ?? ''),
                   actions: [
                     if (room != null)
@@ -58,7 +69,10 @@ class RoomScreen extends StatelessWidget {
                         if (v == 'leave') _leave(context, owner);
                       },
                       itemBuilder: (_) => [
-                        const PopupMenuItem(value: 'leave', child: Text('Leave room')),
+                        const PopupMenuItem(
+                          value: 'leave',
+                          child: Text('Leave room'),
+                        ),
                       ],
                     ),
                   ],
@@ -66,9 +80,15 @@ class RoomScreen extends StatelessWidget {
                     indicatorColor: neonBlue,
                     labelColor: neonBlue,
                     unselectedLabelColor: Colors.white60,
-                    tabs: [Tab(text: 'Boards'), Tab(text: 'Members')],
+                    tabs: [
+                      Tab(text: 'Boards'),
+                      Tab(text: 'Members'),
+                    ],
                   ),
                 ),
+                floatingActionButtonLocation:
+                    FloatingActionButtonLocation.centerFloat,
+                floatingActionButton: backToJournalRow(),
                 body: TabBarView(
                   children: [
                     _Boards(backend: _backend, roomId: roomId, names: names),
@@ -102,7 +122,8 @@ class RoomScreen extends StatelessWidget {
                 return StreamBuilder<List<RoomSummary>>(
                   stream: _backend.rooms(),
                   builder: (ctx, snap) {
-                    code = snap.data
+                    code =
+                        snap.data
                             ?.where((r) => r.id == room.id)
                             .firstOrNull
                             ?.code ??
@@ -138,8 +159,14 @@ class RoomScreen extends StatelessWidget {
           '${owner ? ' Ownership passes to the longest-standing member.' : ''}',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Leave')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Leave'),
+          ),
         ],
       ),
     );
@@ -154,7 +181,11 @@ class RoomScreen extends StatelessWidget {
 }
 
 class _Boards extends StatelessWidget {
-  const _Boards({required this.backend, required this.roomId, required this.names});
+  const _Boards({
+    required this.backend,
+    required this.roomId,
+    required this.names,
+  });
 
   final RoomsBackend backend;
   final String roomId;
@@ -168,7 +199,9 @@ class _Boards extends StatelessWidget {
         if (snap.hasError) {
           return Center(child: Text('Could not load scores: ${snap.error}'));
         }
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
         final boards = Board.fromScores(snap.data!);
         if (boards.isEmpty) {
           return const Center(
@@ -185,7 +218,12 @@ class _Boards extends StatelessWidget {
         }
         final me = backend.uid;
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            14,
+            16,
+            backToJournalPadding(context),
+          ),
           itemCount: boards.length,
           separatorBuilder: (_, _) => const SizedBox(height: 14),
           itemBuilder: (context, i) {
@@ -195,8 +233,8 @@ class _Boards extends StatelessWidget {
             final tag = lead
                 ? 'YOU LEAD'
                 : mineIndex > 0
-                    ? 'BEATEN'
-                    : null;
+                ? 'BEATEN'
+                : null;
             final sub = [
               b.systemName,
               if (b.mode != null) b.mode!,
@@ -208,30 +246,51 @@ class _Boards extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      SharedBoxArt(systemKey: b.top.systemKey, artFile: b.artFile, size: 40),
+                      SharedBoxArt(
+                        systemKey: b.top.systemKey,
+                        artFile: b.artFile,
+                        size: 40,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(b.gameTitle,
-                                style: const TextStyle(
-                                    fontFamily: 'Righteous', fontSize: 20, color: Colors.white)),
-                            Text(sub, style: const TextStyle(color: Colors.white60, fontSize: 13)),
+                            Text(
+                              b.gameTitle,
+                              style: const TextStyle(
+                                fontFamily: 'Righteous',
+                                fontSize: 20,
+                                color: Colors.white,
+                              ),
+                            ),
+                            Text(
+                              sub,
+                              style: const TextStyle(
+                                color: Colors.white60,
+                                fontSize: 13,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                       if (tag != null)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                                color: lead ? neonBlue : const Color(0xFFFFD38A)),
+                              color: lead ? neonBlue : const Color(0xFFFFD38A),
+                            ),
                           ),
-                          child: AtariLabel(tag,
-                              size: 9,
-                              color: lead ? neonBlue : const Color(0xFFFFD38A)),
+                          child: AtariLabel(
+                            tag,
+                            size: 9,
+                            color: lead ? neonBlue : const Color(0xFFFFD38A),
+                          ),
                         ),
                     ],
                   ),
@@ -263,15 +322,19 @@ class _Members extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sorted = [...members]
-      ..sort((a, b) => a.isOwner == b.isOwner
-          ? a.name.compareTo(b.name)
-          : (a.isOwner ? -1 : 1));
+      ..sort(
+        (a, b) => a.isOwner == b.isOwner
+            ? a.name.compareTo(b.name)
+            : (a.isOwner ? -1 : 1),
+      );
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.only(top: 8, bottom: backToJournalPadding(context)),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: AtariLabel('${members.length} of ${RoomLimits.maxMembers} players'),
+          child: AtariLabel(
+            '${members.length} of ${RoomLimits.maxMembers} players',
+          ),
         ),
         for (final m in sorted)
           ListTile(
@@ -290,8 +353,10 @@ class _Members extends StatelessWidget {
             trailing: owner && m.uid != backend.uid
                 ? IconButton(
                     tooltip: 'Remove ${m.name}',
-                    icon: const Icon(Icons.person_remove_alt_1_outlined,
-                        color: Colors.white70),
+                    icon: const Icon(
+                      Icons.person_remove_alt_1_outlined,
+                      color: Colors.white70,
+                    ),
                     onPressed: () => _remove(context, m),
                   )
                 : null,
@@ -307,8 +372,14 @@ class _Members extends StatelessWidget {
         title: Text('Remove ${m.name}?'),
         content: const Text('Their shared scores leave the room with them.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove'),
+          ),
         ],
       ),
     );

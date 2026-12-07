@@ -3,6 +3,8 @@
 /// from the libretro-thumbnails collection, which each phone fetches itself.
 library;
 
+import '../services/libretro_boxart_service.dart';
+
 /// The marquee colors a room can use, as ARGB ints.
 const List<int> roomColors = [
   0xFF7FE3FF,
@@ -99,7 +101,8 @@ class SharedScore {
   final String? artFile;
 
   /// Scores with different modes or difficulties go on separate tables.
-  String get boardKey => '$gameKey|${mode ?? ''}|${difficulty ?? ''}';
+  String get boardKey =>
+      '$gameKey|${labelKey(mode)}|${labelKey(difficulty)}';
 }
 
 /// What the share sheet sends. Built from an explicit field list so nothing
@@ -169,17 +172,27 @@ class Board {
   }
 }
 
-/// Normalizes a game title for matching across players.
-String gameKeyFor(String? systemKey, String systemName, String title) {
-  var t = title.toLowerCase();
-  t = t.replaceAll(RegExp(r'\s*[\(\[][^\)\]]*[\)\]]'), '');
-  final the = RegExp(r'^(.*), the$').firstMatch(t.trim());
-  if (the != null) t = 'the ${the.group(1)}';
-  t = t.replaceAll('&', 'and').replaceAll(RegExp(r'[^a-z0-9]'), '');
-  final sys = (systemKey ?? systemName.toLowerCase())
-      .replaceAll(RegExp(r'[^a-z0-9-]'), '');
-  return '$sys:$t';
-}
+/// Normalizes a game title for matching across players: case, punctuation,
+/// "(USA)"-style tags, "Title, The" and "2" vs "II" don't matter.
+String gameKeyFor(String? systemKey, String systemName, String title) =>
+    '${_systemPart(systemKey, systemName)}:'
+    '${LibretroBoxArtService.normalize(title)}';
+
+/// The key for a game whose box art matched [artFile] in libretro's
+/// collection: that official name, so "SF2", "Street Fighter 2" and
+/// "Street Fighter II" all land on one board when the art lookup finds them.
+String gameKeyForArt(String? systemKey, String systemName, String artFile) =>
+    '${_systemPart(systemKey, systemName)}:'
+    '${LibretroBoxArtService.normalize(artFile)}';
+
+String _systemPart(String? systemKey, String systemName) =>
+    (systemKey ?? systemName.toLowerCase())
+        .replaceAll(RegExp(r'[^a-z0-9-]'), '');
+
+/// Modes and difficulties match ignoring case, spaces and punctuation, so
+/// "Hard", "hard" and "HARD " share a board.
+String labelKey(String? label) =>
+    (label ?? '').toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
 /// Room codes: 6 characters from an alphabet without look-alikes (no 0/O,
 /// 1/I/L), shown as two groups of three.
