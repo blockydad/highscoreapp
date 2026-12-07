@@ -24,6 +24,54 @@ class RoomLimits {
   static const int codeLength = 6;
 }
 
+/// A name plate font: its id (stored on the room) and the bundled family.
+class PlateFont {
+  const PlateFont(this.id, this.label, this.family);
+
+  final String id;
+  final String label;
+  final String family;
+}
+
+/// Curated retro fonts for room name plates, all bundled (SIL OFL), so no
+/// phone ever downloads anything to draw a plate.
+const List<PlateFont> plateFonts = [
+  PlateFont('righteous', 'Righteous', 'Righteous'),
+  PlateFont('pressstart', 'Press Start', 'PlatePressStart'),
+  PlateFont('bungee', 'Bungee', 'PlateBungee'),
+  PlateFont('monoton', 'Monoton', 'PlateMonoton'),
+  PlateFont('audiowide', 'Audiowide', 'PlateAudiowide'),
+  PlateFont('orbitron', 'Orbitron', 'PlateOrbitron'),
+  PlateFont('shrikhand', 'Shrikhand', 'PlateShrikhand'),
+  PlateFont('pacifico', 'Pacifico', 'PlatePacifico'),
+  PlateFont('blackops', 'Black Ops', 'PlateBlackOps'),
+  PlateFont('silkscreen', 'Silkscreen', 'PlateSilkscreen'),
+  PlateFont('russo', 'Russo One', 'PlateRusso'),
+];
+
+/// Name plate effects, drawn on each phone from the room's accent color.
+const List<String> plateEffects = ['plain', 'outline', 'gradient', 'glow', 'chrome'];
+
+PlateFont plateFontFor(String? id) =>
+    plateFonts.firstWhere((f) => f.id == id, orElse: () => plateFonts.first);
+
+/// How a room's name is drawn: a font and an effect. Only these two ids are
+/// stored on the room, never an image.
+class RoomStyle {
+  const RoomStyle({this.font = 'righteous', this.effect = 'plain'});
+
+  static const standard = RoomStyle();
+
+  final String font;
+  final String effect;
+
+  /// Unknown ids (from a newer app) fall back to the defaults.
+  RoomStyle get safe => RoomStyle(
+        font: plateFonts.any((f) => f.id == font) ? font : 'righteous',
+        effect: plateEffects.contains(effect) ? effect : 'plain',
+      );
+}
+
 class RoomSummary {
   const RoomSummary({
     required this.id,
@@ -32,7 +80,11 @@ class RoomSummary {
     required this.ownerId,
     required this.memberCount,
     this.code,
+    this.style = RoomStyle.standard,
   });
+
+  /// The name plate's font and effect.
+  final RoomStyle style;
 
   final String id;
   final String name;

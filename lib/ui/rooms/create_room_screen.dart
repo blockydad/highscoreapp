@@ -23,11 +23,15 @@ class CreateRoomScreen extends StatefulWidget {
 
 class _CreateRoomScreenState extends State<CreateRoomScreen> {
   late final _name = TextEditingController(text: widget.editing?.name);
-  late int _color = widget.editing != null &&
-          roomColors.contains(widget.editing!.color)
+  late int _color =
+      widget.editing != null && roomColors.contains(widget.editing!.color)
       ? widget.editing!.color
       : roomColors.first;
+  late String _font = widget.editing?.style.safe.font ?? 'righteous';
+  late String _effect = widget.editing?.style.safe.effect ?? 'plain';
   bool _busy = false;
+
+  RoomStyle get _style => RoomStyle(font: _font, effect: _effect);
 
   bool get _editing => widget.editing != null;
 
@@ -38,6 +42,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         widget.editing!.id,
         name: _clean,
         color: _color,
+        style: _style,
       );
       if (mounted) Navigator.of(context).pop();
     } on RoomsException catch (e) {
@@ -61,6 +66,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       final room = await widget.store.rooms.backend!.createRoom(
         name: _clean,
         color: _color,
+        style: _style,
       );
       if (!mounted) return;
       await Navigator.of(context).push(
@@ -90,6 +96,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
       floatingActionButton: backToJournalRow(),
       body: SafeArea(
         child: ListView(
+          key: const Key('room-form'),
           padding: EdgeInsets.fromLTRB(
             20,
             16,
@@ -143,6 +150,54 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
               ],
             ),
             const SizedBox(height: 22),
+            const AtariLabel('Name plate font'),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final f in plateFonts)
+                  ChoiceChip(
+                    key: Key('plate-font-${f.id}'),
+                    selected: f.id == _font,
+                    showCheckmark: false,
+                    selectedColor: neonBlue.withValues(alpha: 0.25),
+                    label: Text(
+                      f.label,
+                      style: TextStyle(
+                        fontFamily: f.family,
+                        fontSize: f.id == 'pressstart' || f.id == 'silkscreen'
+                            ? 11
+                            : 15,
+                        color: Colors.white,
+                      ),
+                    ),
+                    onSelected: (_) => setState(() => _font = f.id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            const AtariLabel('Effect'),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final e in plateEffects)
+                  ChoiceChip(
+                    key: Key('plate-effect-$e'),
+                    selected: e == _effect,
+                    showCheckmark: false,
+                    selectedColor: neonBlue.withValues(alpha: 0.25),
+                    label: Text(
+                      e[0].toUpperCase() + e.substring(1),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    onSelected: (_) => setState(() => _effect = e),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 22),
             const AtariLabel('Preview'),
             const SizedBox(height: 8),
             GlassCard(
@@ -150,20 +205,18 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    preview,
-                    style: const TextStyle(
-                      fontFamily: 'Righteous',
-                      fontSize: 21,
-                      color: Colors.white,
-                    ),
+                  RoomNamePlate(
+                    key: const Key('plate-preview'),
+                    name: preview,
+                    color: Color(_color),
+                    style: _style,
                   ),
                   const SizedBox(height: 6),
                   Text(
                     _editing
                         ? "${widget.editing!.memberCount} "
-                            "member${widget.editing!.memberCount == 1 ? '' : 's'}"
-                            " · you're the owner"
+                              "member${widget.editing!.memberCount == 1 ? '' : 's'}"
+                              " · you're the owner"
                         : "1 member · you're the owner",
                     style: TextStyle(color: Colors.white60, fontSize: 13),
                   ),
@@ -171,19 +224,19 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
               ),
             ),
             if (!_editing) ...[
-            const SizedBox(height: 22),
-            const AtariLabel('Room rules'),
-            const SizedBox(height: 8),
-            const Text(
-              '· Up to ${RoomLimits.maxMembers} members, all with Premium\n'
-              '· Members see only the scores you share with them\n'
-              '· You can remove members or reset the invite code anytime',
-              style: TextStyle(
-                color: Colors.white60,
-                fontSize: 15,
-                height: 1.6,
+              const SizedBox(height: 22),
+              const AtariLabel('Room rules'),
+              const SizedBox(height: 8),
+              const Text(
+                '· Up to ${RoomLimits.maxMembers} members, all with Premium\n'
+                '· Members see only the scores you share with them\n'
+                '· You can remove members or reset the invite code anytime',
+                style: TextStyle(
+                  color: Colors.white60,
+                  fontSize: 15,
+                  height: 1.6,
+                ),
               ),
-            ),
             ],
             const SizedBox(height: 28),
             NeonButton(

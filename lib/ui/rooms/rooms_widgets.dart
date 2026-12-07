@@ -421,3 +421,89 @@ void roomsSnack(BuildContext context, String message) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 }
+
+/// A room's name drawn in its chosen plate font and effect, from the room's
+/// accent [color]. Every phone draws it itself; no image is shared.
+class RoomNamePlate extends StatelessWidget {
+  const RoomNamePlate({
+    super.key,
+    required this.name,
+    required this.color,
+    this.style = RoomStyle.standard,
+    this.size = 22,
+  });
+
+  final String name;
+  final Color color;
+  final RoomStyle style;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = style.safe;
+    final family = plateFontFor(s.font).family;
+    // Some plate fonts run wide or tall; keep them near the same footprint.
+    final scale = switch (s.font) {
+      'pressstart' || 'silkscreen' => 0.72,
+      'monoton' || 'bungee' => 0.9,
+      _ => 1.0,
+    };
+    TextStyle base(Color fill) => TextStyle(
+          fontFamily: family,
+          fontSize: size * scale,
+          height: 1.25,
+          color: fill,
+        );
+    final light = Color.lerp(color, Colors.white, 0.55)!;
+    Widget text(TextStyle t) => Text(
+          name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: t,
+        );
+    Widget shaded(List<Color> colors, List<double> stops) => ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (r) => LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: colors,
+            stops: stops,
+          ).createShader(r),
+          child: text(base(Colors.white)),
+        );
+    final Widget plate = switch (s.effect) {
+      'outline' => Stack(
+          children: [
+            text(base(Colors.white).copyWith(
+              color: null,
+              foreground: Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = size * 0.14
+                ..strokeJoin = StrokeJoin.round
+                ..color = color,
+            )),
+            text(base(Colors.white)),
+          ],
+        ),
+      'gradient' => shaded([Colors.white, light, color], const [0, 0.45, 1]),
+      'glow' => text(base(light).copyWith(shadows: [
+          Shadow(color: color, blurRadius: size * 0.5),
+          Shadow(color: color.withValues(alpha: 0.8), blurRadius: size * 0.2),
+        ])),
+      'chrome' => Stack(
+          children: [
+            text(base(Colors.black).copyWith(shadows: [
+              const Shadow(color: Colors.black, offset: Offset(1, 2), blurRadius: 2),
+            ])),
+            shaded(
+              const [Color(0xFFFFFFFF), Color(0xFFB8C0C8), Color(0xFF5A626B),
+                  Color(0xFFE8ECF0), Color(0xFF9AA3AD)],
+              const [0, 0.45, 0.5, 0.75, 1],
+            ),
+          ],
+        ),
+      _ => text(base(Colors.white)),
+    };
+    return Semantics(label: name, excludeSemantics: true, child: plate);
+  }
+}

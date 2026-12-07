@@ -31,7 +31,11 @@ abstract class RoomsBackend {
   /// Scores in [roomId] that the player is allowed to see.
   Stream<List<SharedScore>> scores(String roomId);
 
-  Future<RoomSummary> createRoom({required String name, required int color});
+  Future<RoomSummary> createRoom({
+    required String name,
+    required int color,
+    RoomStyle style = RoomStyle.standard,
+  });
 
   /// Joins the room with invite [code]. Returns its id.
   Future<String> joinRoom(String code);
@@ -50,6 +54,7 @@ abstract class RoomsBackend {
     String roomId, {
     required String name,
     required int color,
+    RoomStyle style = RoomStyle.standard,
   });
 
   Future<void> leaveRoom(String roomId);

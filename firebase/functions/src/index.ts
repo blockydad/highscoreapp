@@ -123,12 +123,30 @@ export const setPlayerName = onCall(async (req) => {
   return { name };
 });
 
+/** Name plate font and effect ids the app knows how to draw. */
+const PLATE_FONTS = ["righteous", "pressstart", "bungee", "monoton", "audiowide",
+  "orbitron", "shrikhand", "pacifico", "blackops", "silkscreen", "russo"];
+const PLATE_EFFECTS = ["plain", "outline", "gradient", "glow", "chrome"];
+
+function plateOf(data: Record<string, unknown> | undefined) {
+  const plateFont = data?.plateFont ?? "righteous";
+  const plateEffect = data?.plateEffect ?? "plain";
+  if (typeof plateFont !== "string" || !PLATE_FONTS.includes(plateFont)) {
+    throw new HttpsError("invalid-argument", "Unknown font.");
+  }
+  if (typeof plateEffect !== "string" || !PLATE_EFFECTS.includes(plateEffect)) {
+    throw new HttpsError("invalid-argument", "Unknown effect.");
+  }
+  return { plateFont, plateEffect };
+}
+
 export const createRoom = onCall(async (req) => {
   const uid = uidOf(req);
   await assertPremium(uid);
   const name = str(req.data?.name, "Room name", LIMITS.maxRoomName);
   const color = Number(req.data?.color);
   if (!COLORS.includes(color)) throw new HttpsError("invalid-argument", "Unknown color.");
+  const plate = plateOf(req.data);
   const owner = await playerName(uid);
   if ((await roomCount(uid)) >= LIMITS.maxRoomsPerPlayer) {
     throw new HttpsError(
@@ -142,6 +160,7 @@ export const createRoom = onCall(async (req) => {
   batch.set(room, {
     name,
     color,
+    ...plate,
     ownerId: uid,
     code,
     memberIds: [uid],
@@ -206,7 +225,7 @@ export const updateRoom = onCall(async (req) => {
   const name = str(req.data?.name, "Room name", LIMITS.maxRoomName);
   const color = Number(req.data?.color);
   if (!COLORS.includes(color)) throw new HttpsError("invalid-argument", "Unknown color.");
-  await room.ref.update({ name, color });
+  await room.ref.update({ name, color, ...plateOf(req.data) });
   return {};
 });
 

@@ -23,38 +23,50 @@ class _NoRepo implements AppRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-SharedScore _s(String uid, String title, int score, String on,
-        {String? mode}) =>
-    SharedScore(
-      id: '$uid-$title-$score',
-      uid: uid,
-      gameKey: gameKeyFor('atari-2600', 'Atari 2600', title),
-      gameTitle: title,
-      systemName: 'Atari 2600',
-      systemKey: 'atari-2600',
-      score: score,
-      achievedOn: on,
-      mode: mode,
-    );
+SharedScore _s(
+  String uid,
+  String title,
+  int score,
+  String on, {
+  String? mode,
+}) => SharedScore(
+  id: '$uid-$title-$score',
+  uid: uid,
+  gameKey: gameKeyFor('atari-2600', 'Atari 2600', title),
+  gameTitle: title,
+  systemName: 'Atari 2600',
+  systemKey: 'atari-2600',
+  score: score,
+  achievedOn: on,
+  mode: mode,
+);
 
 void main() {
   group('matching and codes', () {
     test('game keys ignore punctuation, tags and case', () {
-      expect(gameKeyFor('atari-2600', 'Atari 2600', 'Ms. Pac-Man'),
-          gameKeyFor('atari-2600', 'Atari 2600', 'ms pacman (USA)'));
-      expect(gameKeyFor('atari-2600', 'Atari 2600', 'Joust'),
-          isNot(gameKeyFor('atari-7800', 'Atari 7800', 'Joust')));
+      expect(
+        gameKeyFor('atari-2600', 'Atari 2600', 'Ms. Pac-Man'),
+        gameKeyFor('atari-2600', 'Atari 2600', 'ms pacman (USA)'),
+      );
+      expect(
+        gameKeyFor('atari-2600', 'Atari 2600', 'Joust'),
+        isNot(gameKeyFor('atari-7800', 'Atari 7800', 'Joust')),
+      );
     });
 
-    test('"2" and "II" match, and box-art names line up with typed titles',
-        () {
-      expect(gameKeyFor('arcade', 'Arcade', 'Street Fighter 2'),
-          gameKeyFor('arcade', 'Arcade', 'Street Fighter II'));
-      expect(gameKeyFor('arcade', 'Arcade', 'Bomberman 64'),
-          isNot(gameKeyFor('arcade', 'Arcade', 'Bomberman VI')));
+    test('"2" and "II" match, and box-art names line up with typed titles', () {
       expect(
-          gameKeyForArt('snes', 'SNES', 'Street Fighter II Turbo (USA).png'),
-          gameKeyFor('snes', 'SNES', 'street fighter 2 turbo'));
+        gameKeyFor('arcade', 'Arcade', 'Street Fighter 2'),
+        gameKeyFor('arcade', 'Arcade', 'Street Fighter II'),
+      );
+      expect(
+        gameKeyFor('arcade', 'Arcade', 'Bomberman 64'),
+        isNot(gameKeyFor('arcade', 'Arcade', 'Bomberman VI')),
+      );
+      expect(
+        gameKeyForArt('snes', 'SNES', 'Street Fighter II Turbo (USA).png'),
+        gameKeyFor('snes', 'SNES', 'street fighter 2 turbo'),
+      );
     });
 
     test('room codes are cleaned and grouped', () {
@@ -143,8 +155,9 @@ void main() {
         ),
         audience: ['demo-dana'],
       );
-      final mine = (await b.scores(id).first)
-          .where((s) => s.uid == DemoRoomsBackend.me);
+      final mine = (await b.scores(id).first).where(
+        (s) => s.uid == DemoRoomsBackend.me,
+      );
       expect(mine.single.score, 30000);
     });
 
@@ -165,8 +178,9 @@ void main() {
     tester.view.viewPadding = const FakeViewPadding(top: 63);
     addTearDown(tester.view.reset);
 
-    final entitlements =
-        EntitlementService(backend: BetaTestStore(MemoryPrefs()));
+    final entitlements = EntitlementService(
+      backend: BetaTestStore(MemoryPrefs()),
+    );
     final prefs = MemoryPrefs();
     final store = AppStore(
       repo: _NoRepo(),
@@ -197,15 +211,27 @@ void main() {
     expect(find.text('NO ROOMS\nYET'), findsOneWidget);
     // Same title bar and heading position as the home screen, and the
     // Back to Journal button.
-    expect(tester.getSize(find.byType(AppBar)).height,
-        64 + MediaQueryData.fromView(tester.view).padding.top);
+    expect(
+      tester.getSize(find.byType(AppBar)).height,
+      64 + MediaQueryData.fromView(tester.view).padding.top,
+    );
     // Where "Game Journal" sits on home: centred in the band from the bar
     // to the top of the cards, for a body of the window minus status bar
     // (24dp) and the 64dp bar.
     final band = SystemCarousel.cardTopFor(2400 / 2.625 - 24 - 64);
     final barBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
-    expect(tester.getCenter(find.descendant(of: find.byType(NeonHeading), matching: find.text('Game Rooms'))).dy - barBottom,
-        moreOrLessEquals(band / 2, epsilon: 1));
+    expect(
+      tester
+              .getCenter(
+                find.descendant(
+                  of: find.byType(NeonHeading),
+                  matching: find.text('Game Rooms'),
+                ),
+              )
+              .dy -
+          barBottom,
+      moreOrLessEquals(band / 2, epsilon: 1),
+    );
     expect(find.byType(BackToJournalButton), findsOneWidget);
 
     // The lobby's only top-right button is the gear: Settings and sign out.
@@ -220,8 +246,20 @@ void main() {
     expect(find.byType(CreateRoomScreen), findsOneWidget);
 
     await tester.enterText(
-        find.byKey(const Key('room-name-field')), 'Saturday Arcade Club');
+      find.byKey(const Key('room-name-field')),
+      'Saturday Arcade Club',
+    );
     await tester.pump();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('create-room-button')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('room-form')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(find.byKey(const Key('create-room-button')));
     await tester.pumpAndSettle();
     expect(find.text('ROOM READY!'), findsOneWidget);
@@ -242,36 +280,71 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit room'), findsOneWidget);
     await tester.enterText(
-        find.byKey(const Key('room-name-field')), 'Sunday Arcade Club');
+      find.byKey(const Key('room-name-field')),
+      'Sunday Arcade Club',
+    );
     await tester.tap(find.bySemanticsLabel('Color 2'));
     await tester.pump();
+    for (final k in ['plate-font-bungee', 'plate-effect-chrome']) {
+      await tester.scrollUntilVisible(
+        find.byKey(Key(k)),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('room-form')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(find.byKey(Key(k)));
+      await tester.pump();
+    }
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('create-room-button')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('room-form')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(find.byKey(const Key('create-room-button')));
     await tester.pumpAndSettle();
     expect(find.text('Sunday Arcade Club'), findsWidgets);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Sunday Arcade Club'), findsOneWidget);
+    expect(find.text('Sunday Arcade Club'), findsWidgets);
+    // The lobby card draws the new name plate.
+    final plate = tester.widget<RoomNamePlate>(find.byType(RoomNamePlate));
+    expect(plate.style.font, 'bungee');
+    expect(plate.style.effect, 'chrome');
   });
 
-  testWidgets('Transfer and leave lights up once a member is picked',
-      (tester) async {
+  testWidgets('Transfer and leave lights up once a member is picked', (
+    tester,
+  ) async {
     String? popped;
-    await tester.pumpWidget(MaterialApp(
-      home: Builder(
-        builder: (context) => TextButton(
-          onPressed: () async => popped = await Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const TransferOwnerScreen(members: [
-                RoomMember(uid: 'dana', name: 'DANA', role: 'member'),
-                RoomMember(uid: 'mike', name: 'MIKE', role: 'member'),
-              ]),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => popped = await Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const TransferOwnerScreen(
+                  members: [
+                    RoomMember(uid: 'dana', name: 'DANA', role: 'member'),
+                    RoomMember(uid: 'mike', name: 'MIKE', role: 'member'),
+                  ],
+                ),
+              ),
             ),
+            child: const Text('go'),
           ),
-          child: const Text('go'),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     NeonButton button() =>
@@ -286,8 +359,9 @@ void main() {
   });
 
   testWidgets('free players see the Premium gate', (tester) async {
-    final entitlements =
-        EntitlementService(backend: BetaTestStore(MemoryPrefs()));
+    final entitlements = EntitlementService(
+      backend: BetaTestStore(MemoryPrefs()),
+    );
     final prefs = MemoryPrefs();
     final store = AppStore(
       repo: _NoRepo(),

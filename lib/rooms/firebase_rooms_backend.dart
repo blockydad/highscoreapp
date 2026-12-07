@@ -113,6 +113,10 @@ class FirebaseRoomsBackend implements RoomsBackend {
                   ownerId: d['ownerId'] as String,
                   memberCount: (d['memberIds'] as List).length,
                   code: d.data()['code'] as String?,
+                  style: RoomStyle(
+                    font: d.data()['plateFont'] as String? ?? 'righteous',
+                    effect: d.data()['plateEffect'] as String? ?? 'plain',
+                  ).safe,
                 ),
             ]..sort((a, b) => a.name.compareTo(b.name)));
   }
@@ -162,8 +166,14 @@ class FirebaseRoomsBackend implements RoomsBackend {
   Future<RoomSummary> createRoom({
     required String name,
     required int color,
+    RoomStyle style = RoomStyle.standard,
   }) async {
-    final r = await _call('createRoom', {'name': name, 'color': color});
+    final r = await _call('createRoom', {
+      'name': name,
+      'color': color,
+      'plateFont': style.font,
+      'plateEffect': style.effect,
+    });
     return RoomSummary(
       id: r['roomId'] as String,
       name: name,
@@ -171,6 +181,7 @@ class FirebaseRoomsBackend implements RoomsBackend {
       ownerId: uid!,
       memberCount: 1,
       code: r['code'] as String?,
+      style: style,
     );
   }
 
@@ -187,8 +198,15 @@ class FirebaseRoomsBackend implements RoomsBackend {
     String roomId, {
     required String name,
     required int color,
+    RoomStyle style = RoomStyle.standard,
   }) =>
-      _call('updateRoom', {'roomId': roomId, 'name': name, 'color': color});
+      _call('updateRoom', {
+        'roomId': roomId,
+        'name': name,
+        'color': color,
+        'plateFont': style.font,
+        'plateEffect': style.effect,
+      });
 
   @override
   Future<void> transferAndLeave(String roomId, String newOwnerUid) =>

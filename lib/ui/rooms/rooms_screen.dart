@@ -445,13 +445,10 @@ class _RoomList extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          r.name,
-                          style: const TextStyle(
-                            fontFamily: 'Righteous',
-                            fontSize: 22,
-                            color: Colors.white,
-                          ),
+                        RoomNamePlate(
+                          name: r.name,
+                          color: Color(r.color),
+                          style: r.style,
                         ),
                         const SizedBox(height: 6),
                         Text(

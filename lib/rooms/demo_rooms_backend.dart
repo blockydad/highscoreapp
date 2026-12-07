@@ -147,6 +147,7 @@ class DemoRoomsBackend implements RoomsBackend {
   Future<RoomSummary> createRoom({
     required String name,
     required int color,
+    RoomStyle style = RoomStyle.standard,
   }) async {
     _requireSignIn();
     if (_rooms.values.where(_isMember).length >= RoomLimits.maxRoomsPerPlayer) {
@@ -161,6 +162,7 @@ class DemoRoomsBackend implements RoomsBackend {
       ownerId: me,
       code: _newCode(),
     );
+    room.style = style;
     room.members[me] = RoomMember(uid: me, name: _name ?? 'YOU', role: 'owner');
     _rooms[room.id] = room;
     _notify();
@@ -195,12 +197,14 @@ class DemoRoomsBackend implements RoomsBackend {
     String roomId, {
     required String name,
     required int color,
+    RoomStyle style = RoomStyle.standard,
   }) async {
     final r = _room(roomId);
     if (r.ownerId != _uid) throw RoomsException('Only the owner can do that.');
     r
       ..name = name.trim()
-      ..color = color;
+      ..color = color
+      ..style = style;
     _notify();
   }
 
@@ -328,6 +332,7 @@ class _DemoRoom {
   final String id;
   String name;
   int color;
+  RoomStyle style = RoomStyle.standard;
   String ownerId;
   String code;
   final Map<String, RoomMember> members = {};
@@ -340,6 +345,7 @@ class _DemoRoom {
         ownerId: ownerId,
         memberCount: members.length,
         code: code,
+        style: style,
       );
 }
 

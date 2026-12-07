@@ -52,3 +52,35 @@ flutter:
     - family: EightBitAtari
       fonts:
         - asset: assets/fonts/EightBitAtari-Regular.ttf
+    # Room name plate fonts from Google Fonts, SIL Open Font License 1.1
+    # (assets/fonts/plates/*-OFL.txt).
+    - family: PlatePressStart
+      fonts:
+        - asset: assets/fonts/plates/PressStart2P-Regular.ttf
+    - family: PlateBungee
+      fonts:
+        - asset: assets/fonts/plates/Bungee-Regular.ttf
+    - family: PlateMonoton
+      fonts:
+        - asset: assets/fonts/plates/Monoton-Regular.ttf
+    - family: PlateAudiowide
+      fonts:
+        - asset: assets/fonts/plates/Audiowide-Regular.ttf
+    - family: PlateOrbitron
+      fonts:
+        - asset: assets/fonts/plates/Orbitron-Regular.ttf
+    - family: PlateShrikhand
+      fonts:
+        - asset: assets/fonts/plates/Shrikhand-Regular.ttf
+    - family: PlatePacifico
+      fonts:
+        - asset: assets/fonts/plates/Pacifico-Regular.ttf
+    - family: PlateBlackOps
+      fonts:
+        - asset: assets/fonts/plates/BlackOpsOne-Regular.ttf
+    - family: PlateSilkscreen
+      fonts:
+        - asset: assets/fonts/plates/Silkscreen-Regular.ttf
+    - family: PlateRusso
+      fonts:
+        - asset: assets/fonts/plates/RussoOne-Regular.ttf

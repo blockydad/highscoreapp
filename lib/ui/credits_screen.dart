@@ -80,6 +80,12 @@ const List<Credit> fontCredits = [
   Credit('Righteous font', 'Astigmatic (Brian J. Bonislawsky)',
       'SIL Open Font License 1.1'),
   Credit('EightBit Atari font', 'Steve Boswell', 'SIL Open Font License 1.1'),
+  Credit(
+    'Room name plate fonts: Press Start 2P, Bungee, Monoton, Audiowide, '
+        'Orbitron, Shrikhand, Pacifico, Black Ops One, Silkscreen, Russo One',
+    'Their authors, via Google Fonts',
+    'SIL Open Font License 1.1',
+  ),
 ];
 
 const String trademarkNotice =
