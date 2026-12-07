@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:highscoreapp/models.dart';
 import 'package:highscoreapp/repository.dart';
 import 'package:highscoreapp/rooms/demo_rooms_backend.dart';
 import 'package:highscoreapp/rooms/rooms_backend.dart';
@@ -13,10 +14,28 @@ import 'package:highscoreapp/ui/rooms/create_room_screen.dart';
 import 'package:highscoreapp/ui/rooms/room_screen.dart';
 import 'package:highscoreapp/ui/rooms/rooms_screen.dart';
 import 'package:highscoreapp/ui/rooms/rooms_widgets.dart';
+import 'package:highscoreapp/ui/rooms/share_to_rooms_sheet.dart';
 import 'package:highscoreapp/ui/journal_icon.dart';
 import 'package:highscoreapp/ui/premium.dart';
 import 'package:highscoreapp/ui/system_carousel.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Like a fresh app start: signed in, but the room name hasn't loaded
+/// until restore() runs.
+class _ColdStartBackend extends DemoRoomsBackend {
+  _ColdStartBackend() : super(seeded: false);
+
+  bool restored = false;
+
+  @override
+  String? get playerName => restored ? super.playerName : null;
+
+  @override
+  Future<void> restore() async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    restored = true;
+  }
+}
 
 class _NoRepo implements AppRepository {
   @override
@@ -363,6 +382,64 @@ void main() {
     await tester.tap(find.byKey(const Key('transfer-and-leave')));
     await tester.pumpAndSettle();
     expect(popped, 'mike');
+  });
+
+  testWidgets('first share after a fresh start opens the room picker',
+      (tester) async {
+    final entitlements =
+        EntitlementService(backend: BetaTestStore(MemoryPrefs()));
+    final prefs = MemoryPrefs();
+    final backend = _ColdStartBackend();
+    final store = AppStore(
+      repo: _NoRepo(),
+      storage: StorageService(),
+      screenscraper: ScreenscraperService(),
+      entitlements: entitlements,
+      prefs: prefs,
+      rooms: RoomsService(prefs: prefs, backend: backend),
+    );
+    await tester.runAsync(() async {
+      await entitlements.init();
+      await entitlements.purchasePremium();
+      await backend.signIn();
+      await backend.setPlayerName('JOSH');
+      await backend.createRoom(name: 'Club', color: roomColors.first);
+    });
+    expect(backend.playerName, isNull); // not loaded yet, as after a restart
+
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => openShareToRooms(
+            context,
+            store,
+            game: Game(id: 1, systemId: 1, name: 'Joust', createdAt: '2026-12-01'),
+            system: RetroSystem(
+              id: 1,
+              name: 'Atari 2600',
+              accentColors: ['#FF0000'],
+              screenscraperId: '26',
+              seedKey: 'atari-2600',
+            ),
+            score: ScoreEntry(
+              id: 1,
+              gameId: 1,
+              score: 12000,
+              achievedOn: '2026-12-01',
+              createdAt: '2026-12-01',
+            ),
+          ),
+          child: const Text('share'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('share'));
+    await tester.pump();
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShareToRoomsSheet), findsOneWidget);
+    expect(find.byType(RoomsScreen), findsNothing);
   });
 
   testWidgets('free players see the Premium gate', (tester) async {

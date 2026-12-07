@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +24,13 @@ Future<void> openShareToRooms(
   if (!await requirePremium(context, store, PremiumFeature.gameRooms)) return;
   final backend = store.rooms.backend;
   if (backend == null || !context.mounted) return;
+  if (backend.uid == null || backend.playerName == null) {
+    // After a fresh start the saved sign-in and room name may not have
+    // loaded yet: load them now (with a spinner) before falling back to the
+    // lobby, which is only for people who really aren't set up.
+    await _loadingWhile(context, backend.restore());
+    if (!context.mounted) return;
+  }
   if (backend.uid == null || backend.playerName == null) {
     // Sign-in and the room name live on the Game Rooms screen.
     await openGameRooms(context, store);
@@ -48,6 +57,25 @@ Future<void> openShareToRooms(
       ),
     ),
   );
+}
+
+Future<void> _loadingWhile(BuildContext context, Future<void> work) async {
+  final nav = Navigator.of(context);
+  var open = true;
+  unawaited(
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    ).whenComplete(() => open = false),
+  );
+  try {
+    await work;
+  } catch (_) {
+    // Falls through to the checks after it.
+  } finally {
+    if (open) nav.pop();
+  }
 }
 
 class ShareToRoomsSheet extends StatefulWidget {

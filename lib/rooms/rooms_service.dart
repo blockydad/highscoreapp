@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
@@ -44,6 +46,9 @@ class RoomsService extends ChangeNotifier {
       try {
         await Firebase.initializeApp();
         _firebase = FirebaseRoomsBackend();
+        // Load the saved sign-in and room name in the background, so the
+        // share button knows who you are without opening the lobby first.
+        unawaited(_firebase!.restore().whenComplete(notifyListeners));
       } catch (e) {
         // No google-services.json in this build: Game Rooms stays off.
         debugPrint('Game Rooms off: $e');

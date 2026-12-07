@@ -44,6 +44,11 @@ class FirebaseRoomsBackend implements RoomsBackend {
 
   @override
   Future<void> restore() async {
+    // Right after a fresh start Firebase may still be reading the saved
+    // sign-in, so wait for its first answer before deciding.
+    try {
+      await _auth.authStateChanges().first.timeout(const Duration(seconds: 5));
+    } catch (_) {}
     if (uid == null) return;
     try {
       final snap = await _me.get();
