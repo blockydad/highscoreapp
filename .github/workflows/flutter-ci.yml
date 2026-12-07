@@ -3,6 +3,10 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # Merges to main also build and publish dev-latest, so the APK link
+  # always has main's latest once nothing is open.
+  push:
+    branches: [main]
 
 jobs:
   android:

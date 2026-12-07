@@ -17,11 +17,9 @@ Steps to do just before Attract Mode's public launch on Google Play.
 
 ## Game Rooms
 
-3. Remove `claude/project-thread-bzw1yo` from the push branches in
-   `.github/workflows/firebase-deploy.yml`, so only `main` deploys the backend.
-4. Once RevenueCat is linked, set `REQUIRE_PREMIUM=true` in
+3. Once RevenueCat is linked, set `REQUIRE_PREMIUM=true` in
    `firebase/functions/.env` so the server enforces Premium too.
-5. Add the Play app signing key's SHA-1 and SHA-256 (Play Console, App
+4. Add the Play app signing key's SHA-1 and SHA-256 (Play Console, App
    integrity) to the Android app in Firebase project settings, then
    re-download `google-services.json`. Without them, Google sign-in fails for
    builds installed from Play.
