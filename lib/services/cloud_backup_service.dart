@@ -255,7 +255,7 @@ class CloudBackupService extends ChangeNotifier {
       // Android also reports setup problems as "canceled": keep Google's reason.
       final why = e.description;
       return why == null || why.isEmpty
-          ? 'Google sign-in was cancelled.'
+          ? 'Google sign-in was cancelled (Google gave no reason).'
           : 'Google sign-in was cancelled ($why).';
     }
     if (s.contains('canceled') || s.contains('cancelled')) {

@@ -75,7 +75,7 @@ class FirebaseRoomsBackend implements RoomsBackend {
         // certificate, for one) as "canceled", so show Google's own reason.
         final why = e.description;
         throw RoomsException(why == null || why.isEmpty
-            ? 'Google sign-in was cancelled.'
+            ? 'Google sign-in was cancelled (Google gave no reason).'
             : 'Google sign-in was cancelled ($why).');
       }
       throw RoomsException('Google sign-in failed: ${e.description ?? e.code.name}');
