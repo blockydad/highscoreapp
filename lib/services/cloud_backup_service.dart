@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
 import '../repository.dart';
@@ -249,6 +250,14 @@ class CloudBackupService extends ChangeNotifier {
 
   static String _friendly(Object e) {
     final s = e.toString();
+    if (e is GoogleSignInException &&
+        e.code == GoogleSignInExceptionCode.canceled) {
+      // Android also reports setup problems as "canceled": keep Google's reason.
+      final why = e.description;
+      return why == null || why.isEmpty
+          ? 'Google sign-in was cancelled (Google gave no reason).'
+          : 'Google sign-in was cancelled ($why).';
+    }
     if (s.contains('canceled') || s.contains('cancelled')) {
       return 'Google sign-in was cancelled.';
     }

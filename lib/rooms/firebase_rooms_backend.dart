@@ -71,7 +71,12 @@ class FirebaseRoomsBackend implements RoomsBackend {
       await restore();
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
-        throw RoomsException('Google sign-in was cancelled.');
+        // Android also reports setup problems (an unregistered signing
+        // certificate, for one) as "canceled", so show Google's own reason.
+        final why = e.description;
+        throw RoomsException(why == null || why.isEmpty
+            ? 'Google sign-in was cancelled (Google gave no reason).'
+            : 'Google sign-in was cancelled ($why).');
       }
       throw RoomsException('Google sign-in failed: ${e.description ?? e.code.name}');
     } on FirebaseAuthException catch (e) {
