@@ -204,9 +204,43 @@ class DemoRoomsBackend implements RoomsBackend {
     _notify();
   }
 
+  /// Tests only: puts a pretend player in one of the rooms.
+  void addSampleMember(String roomId, String uid, String name) {
+    _room(roomId).members[uid] = RoomMember(uid: uid, name: name, role: 'member');
+    _notify();
+  }
+
+  @override
+  Future<void> transferAndLeave(String roomId, String newOwnerUid) async {
+    final r = _room(roomId);
+    if (r.ownerId != _uid) throw RoomsException('Only the owner can do that.');
+    final heir = r.members[newOwnerUid];
+    if (heir == null || newOwnerUid == _uid) {
+      throw RoomsException('Pick a member of this room.');
+    }
+    r.ownerId = newOwnerUid;
+    r.members[newOwnerUid] =
+        RoomMember(uid: heir.uid, name: heir.name, role: 'owner');
+    r.members.remove(_uid);
+    r.scores.removeWhere((s) => s.score.uid == _uid);
+    _notify();
+  }
+
+  @override
+  Future<void> deleteRoom(String roomId) async {
+    final r = _room(roomId);
+    if (r.ownerId != _uid) throw RoomsException('Only the owner can do that.');
+    _rooms.remove(roomId);
+    _notify();
+  }
+
   @override
   Future<void> leaveRoom(String roomId) async {
     final r = _room(roomId);
+    if (r.ownerId == _uid && r.members.length > 1) {
+      throw RoomsException(
+          'Transfer ownership or delete the room before leaving.');
+    }
     r.members.remove(_uid);
     r.scores.removeWhere((s) => s.score.uid == _uid);
     if (r.members.isEmpty) {

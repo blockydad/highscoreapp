@@ -67,7 +67,7 @@ class RoomScreen extends StatelessWidget {
                     PopupMenuButton<String>(
                       key: const Key('room-menu'),
                       onSelected: (v) {
-                        if (v == 'leave') _leave(context, owner);
+                        if (v == 'leave') _leave(context, owner, members);
                         if (v == 'edit' && room != null) {
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(
@@ -84,7 +84,7 @@ class RoomScreen extends StatelessWidget {
                           const PopupMenuItem(
                             key: Key('room-edit'),
                             value: 'edit',
-                            child: Text('Edit name and color'),
+                            child: Text('Edit Room'),
                           ),
                         const PopupMenuItem(
                           value: 'leave',
@@ -166,35 +166,182 @@ class RoomScreen extends StatelessWidget {
         ),
       );
 
-  Future<void> _leave(BuildContext context, bool owner) async {
-    final ok = await showDialog<bool>(
+  Future<void> _leave(
+    BuildContext context,
+    bool owner,
+    List<RoomMember> members,
+  ) async {
+    // Back to the lobby once the room is left, handed over or deleted.
+    final nav = Navigator.of(context);
+    Future<void> run(Future<void> Function() action) async {
+      try {
+        await action();
+        nav.pop();
+      } on RoomsException catch (e) {
+        if (context.mounted) roomsSnack(context, e.message);
+      }
+    }
+
+    final others = members.where((m) => m.uid != _backend.uid).toList();
+    if (!owner) {
+      final ok = await _confirm(
+        context,
+        title: 'Leave this room?',
+        body: 'Your shared scores are removed from it. '
+            'They stay in your own Game Journal.',
+        action: 'Leave',
+      );
+      if (ok) await run(() => _backend.leaveRoom(roomId));
+      return;
+    }
+    if (others.isEmpty) {
+      final ok = await _confirm(
+        context,
+        title: 'Leave and delete?',
+        body: "You're the only member, so leaving deletes this room. "
+            'Your scores stay in your own Game Journal.',
+        action: 'Leave and delete',
+      );
+      if (ok) await run(() => _backend.deleteRoom(roomId));
+      return;
+    }
+    final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
+        key: const Key('owner-leave-dialog'),
         title: const Text('Leave this room?'),
-        content: Text(
-          'Your shared scores are removed from it.'
-          '${owner ? ' Ownership passes to the longest-standing member.' : ''}',
+        content: const Text(
+          'Leaving this room will delete the room for all members. '
+          'What would you like to do?',
         ),
+        actionsOverflowDirection: VerticalDirection.down,
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Leave'),
+            key: const Key('owner-transfer'),
+            onPressed: () => Navigator.pop(ctx, 'transfer'),
+            child: const Text('Transfer Ownership'),
+          ),
+          TextButton(
+            key: const Key('owner-delete'),
+            onPressed: () => Navigator.pop(ctx, 'delete'),
+            child: const Text('Leave and delete'),
           ),
         ],
       ),
     );
-    if (ok != true) return;
-    try {
-      await _backend.leaveRoom(roomId);
-      if (context.mounted) Navigator.of(context).pop();
-    } on RoomsException catch (e) {
-      if (context.mounted) roomsSnack(context, e.message);
+    if (!context.mounted) return;
+    if (choice == 'delete') {
+      await run(() => _backend.deleteRoom(roomId));
+    } else if (choice == 'transfer') {
+      final heir = await Navigator.of(context).push<String>(
+        MaterialPageRoute(builder: (_) => TransferOwnerScreen(members: others)),
+      );
+      if (heir != null) await run(() => _backend.transferAndLeave(roomId, heir));
     }
   }
+
+  Future<bool> _confirm(
+    BuildContext context, {
+    required String title,
+    required String body,
+    required String action,
+  }) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(action),
+            ),
+          ],
+        ),
+      ) ==
+      true;
+}
+
+/// Pick the member who takes over the room. "Transfer and leave" lights up
+/// once someone is chosen, and pops with their uid.
+class TransferOwnerScreen extends StatefulWidget {
+  const TransferOwnerScreen({super.key, required this.members});
+
+  final List<RoomMember> members;
+
+  @override
+  State<TransferOwnerScreen> createState() => _TransferOwnerScreenState();
+}
+
+class _TransferOwnerScreenState extends State<TransferOwnerScreen> {
+  String? _picked;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFF0B0F13),
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          toolbarHeight: homeToolbarHeight,
+          title: const Text('Transfer Ownership'),
+        ),
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
+                child: Text(
+                  'Who should run this room after you leave?',
+                  style: TextStyle(color: Colors.white70, fontSize: 15),
+                ),
+              ),
+              Expanded(
+                child: RadioGroup<String>(
+                  groupValue: _picked,
+                  onChanged: (v) => setState(() => _picked = v),
+                  child: ListView(
+                    children: [
+                      for (final m in widget.members)
+                        RadioListTile<String>(
+                          key: Key('heir-${m.uid}'),
+                          value: m.uid,
+                          activeColor: neonBlue,
+                          title: Text(
+                            m.name,
+                            style: const TextStyle(
+                              fontFamily: 'Righteous',
+                              fontSize: 18,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: NeonButton(
+                  key: const Key('transfer-and-leave'),
+                  label: 'Transfer and leave',
+                  onPressed: _picked == null
+                      ? null
+                      : () => Navigator.of(context).pop(_picked),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _Boards extends StatelessWidget {

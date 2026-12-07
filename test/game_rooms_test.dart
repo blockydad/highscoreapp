@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:highscoreapp/repository.dart';
 import 'package:highscoreapp/rooms/demo_rooms_backend.dart';
+import 'package:highscoreapp/rooms/rooms_backend.dart';
 import 'package:highscoreapp/rooms/rooms_models.dart';
 import 'package:highscoreapp/rooms/rooms_service.dart';
 import 'package:highscoreapp/services/entitlement_service.dart';
@@ -13,6 +14,7 @@ import 'package:highscoreapp/ui/rooms/room_screen.dart';
 import 'package:highscoreapp/ui/rooms/rooms_screen.dart';
 import 'package:highscoreapp/ui/rooms/rooms_widgets.dart';
 import 'package:highscoreapp/ui/journal_icon.dart';
+import 'package:highscoreapp/ui/premium.dart';
 import 'package:highscoreapp/ui/system_carousel.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,6 +97,23 @@ void main() {
   });
 
   group('demo backend', () {
+    test('an owner with members must transfer or delete to leave', () async {
+      final b = DemoRoomsBackend(seeded: false);
+      await b.signIn();
+      await b.setPlayerName('JOSH');
+      final room = await b.createRoom(name: 'Club', color: roomColors.first);
+      b.addSampleMember(room.id, 'dana', 'DANA');
+      expect(() => b.leaveRoom(room.id), throwsA(isA<RoomsException>()));
+
+      await b.transferAndLeave(room.id, 'dana');
+      expect(await b.rooms().first, isEmpty);
+
+      final second = await b.createRoom(name: 'Two', color: roomColors.first);
+      b.addSampleMember(second.id, 'mike', 'MIKE');
+      await b.deleteRoom(second.id);
+      expect(await b.rooms().first, isEmpty);
+    });
+
     test('rooms are private until joined by code', () async {
       final b = DemoRoomsBackend();
       await b.signIn();
@@ -233,6 +252,37 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Sunday Arcade Club'), findsOneWidget);
+  });
+
+  testWidgets('Transfer and leave lights up once a member is picked',
+      (tester) async {
+    String? popped;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => popped = await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const TransferOwnerScreen(members: [
+                RoomMember(uid: 'dana', name: 'DANA', role: 'member'),
+                RoomMember(uid: 'mike', name: 'MIKE', role: 'member'),
+              ]),
+            ),
+          ),
+          child: const Text('go'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    NeonButton button() =>
+        tester.widget(find.byKey(const Key('transfer-and-leave')));
+    expect(button().onPressed, isNull);
+    await tester.tap(find.text('MIKE'));
+    await tester.pump();
+    expect(button().onPressed, isNotNull);
+    await tester.tap(find.byKey(const Key('transfer-and-leave')));
+    await tester.pumpAndSettle();
+    expect(popped, 'mike');
   });
 
   testWidgets('free players see the Premium gate', (tester) async {

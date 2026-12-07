@@ -252,7 +252,87 @@ export const leaveRoom = onCall(async (req) => {
   const uid = uidOf(req);
   const roomId = req.data?.roomId;
   if (typeof roomId !== "string") throw new HttpsError("invalid-argument", "No room.");
+  const room = await db.doc(`rooms/${roomId}`).get();
+  const others = ((room.get("memberIds") as string[] | undefined) ?? []).filter((m) => m !== uid);
+  if (room.exists && room.get("ownerId") === uid && others.length > 0) {
+    throw new HttpsError(
+      "failed-precondition",
+      "Transfer ownership or delete the room before leaving.",
+    );
+  }
   await removeFromRoom(roomId, uid);
+  return {};
+});
+
+/** Sends one notification to each of [uids]' phones. Best effort. */
+async function pushTo(uids: string[], title: string, body: string, roomId?: string) {
+  for (const uid of uids) {
+    const userRef = db.doc(`users/${uid}`);
+    const tokens: string[] = (await userRef.get()).get("pushTokens") ?? [];
+    if (tokens.length === 0) continue;
+    try {
+      const res = await getMessaging().sendEachForMulticast({
+        tokens,
+        notification: { title, body },
+        data: roomId ? { roomId } : {},
+        android: { notification: { channelId: "game_rooms" } },
+      });
+      const dead = res.responses
+        .map((r, i) => (!r.success &&
+          r.error?.code === "messaging/registration-token-not-registered" ? tokens[i] : null))
+        .filter((t): t is string => t !== null);
+      if (dead.length) await userRef.update({ pushTokens: FieldValue.arrayRemove(...dead) });
+    } catch (e) {
+      console.warn("push failed", uid, e);
+    }
+  }
+}
+
+/**
+ * Owner only: hands the room to another member, then leaves it. The new
+ * owner and everyone else are told.
+ */
+export const transferAndLeave = onCall(async (req) => {
+  const uid = uidOf(req);
+  const room = await ownedRoom(uid, req.data?.roomId);
+  const heir = req.data?.newOwner;
+  const ids: string[] = room.get("memberIds");
+  if (typeof heir !== "string" || heir === uid || !ids.includes(heir)) {
+    throw new HttpsError("invalid-argument", "Pick a member of this room.");
+  }
+  const members = room.ref.collection("members");
+  const [oldName, newName] = await Promise.all([
+    members.doc(uid).get().then((d) => d.get("name") ?? "The owner"),
+    members.doc(heir).get().then((d) => d.get("name") ?? "A member"),
+  ]);
+  const batch = db.batch();
+  batch.update(room.ref, { ownerId: heir });
+  batch.update(members.doc(heir), { role: "owner" });
+  batch.update(members.doc(uid), { role: "member" });
+  await batch.commit();
+  await removeFromRoom(room.id, uid);
+  const roomName: string = room.get("name");
+  await pushTo([heir], `You're now the owner of ${roomName}`,
+    `${oldName} handed you the room and left.`, room.id);
+  await pushTo(ids.filter((m) => m !== uid && m !== heir), `${roomName} has a new owner`,
+    `${oldName} left and handed the room to ${newName}.`, room.id);
+  return {};
+});
+
+/**
+ * Owner only: deletes the room and everything shared in it. Members' own
+ * journals are untouched, and each member is told so.
+ */
+export const deleteRoom = onCall(async (req) => {
+  const uid = uidOf(req);
+  const room = await ownedRoom(uid, req.data?.roomId);
+  const others = (room.get("memberIds") as string[]).filter((m) => m !== uid);
+  const owner = (await room.ref.collection("members").doc(uid).get()).get("name") ?? "The owner";
+  const roomName: string = room.get("name");
+  await db.recursiveDelete(room.ref);
+  await db.doc(`invites/${room.get("code")}`).delete();
+  await pushTo(others, `${owner} deleted ${roomName}`,
+    "Your scores are still safe in your own Game Journal.");
   return {};
 });
 

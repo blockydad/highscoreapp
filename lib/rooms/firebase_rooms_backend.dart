@@ -191,6 +191,14 @@ class FirebaseRoomsBackend implements RoomsBackend {
       _call('updateRoom', {'roomId': roomId, 'name': name, 'color': color});
 
   @override
+  Future<void> transferAndLeave(String roomId, String newOwnerUid) =>
+      _call('transferAndLeave', {'roomId': roomId, 'newOwner': newOwnerUid});
+
+  @override
+  Future<void> deleteRoom(String roomId) =>
+      _call('deleteRoom', {'roomId': roomId});
+
+  @override
   Future<void> leaveRoom(String roomId) => _call('leaveRoom', {'roomId': roomId});
 
   @override
