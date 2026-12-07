@@ -330,12 +330,33 @@ class _TransferOwnerScreenState extends State<TransferOwnerScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                child: NeonButton(
-                  key: const Key('transfer-and-leave'),
-                  label: 'Transfer and leave',
-                  onPressed: _picked == null
-                      ? null
-                      : () => Navigator.of(context).pop(_picked),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    NeonButton(
+                      key: const Key('transfer-and-leave'),
+                      label: 'Transfer and leave',
+                      onPressed: _picked == null
+                          ? null
+                          : () => Navigator.of(context).pop(_picked),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      key: const Key('transfer-cancel'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: neonBlue, width: 2),
+                        minimumSize: const Size.fromHeight(52),
+                        shape: const StadiumBorder(),
+                        textStyle: const TextStyle(
+                          fontFamily: 'Righteous',
+                          fontSize: 17,
+                        ),
+                      ),
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                  ],
                 ),
               ),
             ],

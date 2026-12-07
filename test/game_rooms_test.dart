@@ -350,6 +350,13 @@ void main() {
     NeonButton button() =>
         tester.widget(find.byKey(const Key('transfer-and-leave')));
     expect(button().onPressed, isNull);
+    // Cancel backs out without picking anyone.
+    await tester.tap(find.byKey(const Key('transfer-cancel')));
+    await tester.pumpAndSettle();
+    expect(popped, isNull);
+    expect(find.byType(TransferOwnerScreen), findsNothing);
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('MIKE'));
     await tester.pump();
     expect(button().onPressed, isNotNull);
