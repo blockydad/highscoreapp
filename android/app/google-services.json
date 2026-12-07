@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "695791698295",
+    "project_id": "attract-mode-286a1",
+    "storage_bucket": "attract-mode-286a1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:695791698295:android:d74e18b3575dc0f7de6172",
+        "android_client_info": {
+          "package_name": "com.blockydad.highscoreapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "695791698295-p48h0m9a6d7u1ou7q7agdobqeel41qn9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.blockydad.highscoreapp",
+            "certificate_hash": "664a4945874fc9e0c30130cec07defbe05c16d05"
+          }
+        },
+        {
+          "client_id": "695791698295-4f54vk9kmlgouslmahh4v0h4gr53nipd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANzOUQlFUU2eyJ4jwgGGV8HcrbmB6oXzE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "695791698295-4f54vk9kmlgouslmahh4v0h4gr53nipd.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -9,8 +9,10 @@ name: Deploy Game Rooms backend
 
 on:
   push:
-    branches: [main]
-    paths: ['firebase/**', '.github/workflows/firebase-deploy.yml']
+    # TEMPORARY: the Game Rooms PR branch also deploys so it can be tested
+    # before merge. Remove this branch before merging.
+    branches: [main, claude/project-thread-bzw1yo]
+    paths: ['firebase/**', '.github/workflows/firebase-deploy.yml', 'android/app/google-services.json']
   workflow_dispatch:
 
 concurrency:
