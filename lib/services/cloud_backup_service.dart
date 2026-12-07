@@ -249,6 +249,14 @@ class CloudBackupService extends ChangeNotifier {
 
   static String _friendly(Object e) {
     final s = e.toString();
+    if (e is GoogleSignInException &&
+        e.code == GoogleSignInExceptionCode.canceled) {
+      // Android also reports setup problems as "canceled": keep Google's reason.
+      final why = e.description;
+      return why == null || why.isEmpty
+          ? 'Google sign-in was cancelled.'
+          : 'Google sign-in was cancelled ($why).';
+    }
     if (s.contains('canceled') || s.contains('cancelled')) {
       return 'Google sign-in was cancelled.';
     }
