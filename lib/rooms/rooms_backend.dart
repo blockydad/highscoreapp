@@ -39,6 +39,13 @@ abstract class RoomsBackend {
   /// Owner only: replaces the invite code. Returns the new code.
   Future<String> resetCode(String roomId);
 
+  /// Owner only: rename the room or change its marquee color.
+  Future<void> updateRoom(
+    String roomId, {
+    required String name,
+    required int color,
+  });
+
   Future<void> leaveRoom(String roomId);
 
   /// Owner only.

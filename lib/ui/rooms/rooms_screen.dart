@@ -5,6 +5,7 @@ import '../../rooms/rooms_models.dart';
 import '../../store.dart';
 import '../journal_icon.dart';
 import '../premium.dart';
+import '../settings_screen.dart';
 import 'create_room_screen.dart';
 import 'join_room_sheet.dart';
 import 'room_screen.dart';
@@ -133,21 +134,42 @@ class _RoomsScreenState extends State<RoomsScreen> {
             toolbarHeight: homeToolbarHeight,
             title: const Text('Game Rooms'),
             actions: [
-              if (premium && signedIn)
-                PopupMenuButton<String>(
-                  tooltip: 'Account',
-                  icon: const Icon(Icons.account_circle_outlined),
-                  onSelected: (v) {
-                    if (v == 'out') _run(_backend.signOut);
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      enabled: false,
-                      child: Text('Signed in as ${_backend.playerName ?? '…'}'),
+              // The lobby's only button: a gear with Settings and, when
+              // signed in, Sign Out of Game Rooms.
+              PopupMenuButton<String>(
+                key: const Key('rooms-gear-menu'),
+                tooltip: 'Settings',
+                icon: const Icon(Icons.settings),
+                onSelected: (v) {
+                  if (v == 'settings') {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SettingsScreen(store: widget.store),
+                      ),
+                    );
+                  } else if (v == 'out') {
+                    _run(_backend.signOut);
+                  }
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: 'settings',
+                    child: ListTile(
+                      leading: Icon(Icons.settings),
+                      title: Text('Settings'),
                     ),
-                    const PopupMenuItem(value: 'out', child: Text('Sign out')),
-                  ],
-                ),
+                  ),
+                  if (premium && signedIn)
+                    const PopupMenuItem(
+                      key: Key('rooms-sign-out'),
+                      value: 'out',
+                      child: ListTile(
+                        leading: Icon(Icons.logout),
+                        title: Text('Sign Out of Game Rooms'),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
           floatingActionButtonLocation:

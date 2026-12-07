@@ -199,6 +199,17 @@ async function ownedRoom(uid: string, roomId: unknown) {
   return room;
 }
 
+/** Owner only: rename a room or change its marquee color. */
+export const updateRoom = onCall(async (req) => {
+  const uid = uidOf(req);
+  const room = await ownedRoom(uid, req.data?.roomId);
+  const name = str(req.data?.name, "Room name", LIMITS.maxRoomName);
+  const color = Number(req.data?.color);
+  if (!COLORS.includes(color)) throw new HttpsError("invalid-argument", "Unknown color.");
+  await room.ref.update({ name, color });
+  return {};
+});
+
 export const resetRoomCode = onCall(async (req) => {
   const uid = uidOf(req);
   const room = await ownedRoom(uid, req.data?.roomId);

@@ -183,6 +183,14 @@ class FirebaseRoomsBackend implements RoomsBackend {
       (await _call('resetRoomCode', {'roomId': roomId}))['code'] as String;
 
   @override
+  Future<void> updateRoom(
+    String roomId, {
+    required String name,
+    required int color,
+  }) =>
+      _call('updateRoom', {'roomId': roomId, 'name': name, 'color': color});
+
+  @override
   Future<void> leaveRoom(String roomId) => _call('leaveRoom', {'roomId': roomId});
 
   @override

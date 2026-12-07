@@ -13,6 +13,7 @@ import 'package:highscoreapp/ui/rooms/room_screen.dart';
 import 'package:highscoreapp/ui/rooms/rooms_screen.dart';
 import 'package:highscoreapp/ui/rooms/rooms_widgets.dart';
 import 'package:highscoreapp/ui/journal_icon.dart';
+import 'package:highscoreapp/ui/system_carousel.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _NoRepo implements AppRepository {
@@ -140,6 +141,9 @@ void main() {
   testWidgets('create a room from the empty state', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.625;
+    // A real status bar, which the Scaffold strips from its body's insets.
+    tester.view.padding = const FakeViewPadding(top: 63);
+    tester.view.viewPadding = const FakeViewPadding(top: 63);
     addTearDown(tester.view.reset);
 
     final entitlements =
@@ -176,12 +180,22 @@ void main() {
     // Back to Journal button.
     expect(tester.getSize(find.byType(AppBar)).height,
         64 + MediaQueryData.fromView(tester.view).padding.top);
-    final band = NeonHeading.homeBandHeight(
-        tester.element(find.byType(NeonHeading)));
+    // Where "Game Journal" sits on home: centred in the band from the bar
+    // to the top of the cards, for a body of the window minus status bar
+    // (24dp) and the 64dp bar.
+    final band = SystemCarousel.cardTopFor(2400 / 2.625 - 24 - 64);
     final barBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
     expect(tester.getCenter(find.descendant(of: find.byType(NeonHeading), matching: find.text('Game Rooms'))).dy - barBottom,
         moreOrLessEquals(band / 2, epsilon: 1));
     expect(find.byType(BackToJournalButton), findsOneWidget);
+
+    // The lobby's only top-right button is the gear: Settings and sign out.
+    await tester.tap(find.byKey(const Key('rooms-gear-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Sign Out of Game Rooms'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Create a room'));
     await tester.pumpAndSettle();
     expect(find.byType(CreateRoomScreen), findsOneWidget);
@@ -202,9 +216,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('JOSH (you)'), findsOneWidget);
 
+    // The owner renames the room and changes its marquee color.
+    await tester.tap(find.byKey(const Key('room-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('room-edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit room'), findsOneWidget);
+    await tester.enterText(
+        find.byKey(const Key('room-name-field')), 'Sunday Arcade Club');
+    await tester.tap(find.bySemanticsLabel('Color 2'));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('create-room-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sunday Arcade Club'), findsWidgets);
+
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Saturday Arcade Club'), findsOneWidget);
+    expect(find.text('Sunday Arcade Club'), findsOneWidget);
   });
 
   testWidgets('free players see the Premium gate', (tester) async {

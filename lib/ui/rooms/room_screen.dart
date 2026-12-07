@@ -65,10 +65,27 @@ class RoomScreen extends StatelessWidget {
                         onPressed: () => _invite(context, room, owner),
                       ),
                     PopupMenuButton<String>(
+                      key: const Key('room-menu'),
                       onSelected: (v) {
                         if (v == 'leave') _leave(context, owner);
+                        if (v == 'edit' && room != null) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => CreateRoomScreen(
+                                store: store,
+                                editing: room,
+                              ),
+                            ),
+                          );
+                        }
                       },
                       itemBuilder: (_) => [
+                        if (owner)
+                          const PopupMenuItem(
+                            key: Key('room-edit'),
+                            value: 'edit',
+                            child: Text('Edit name and color'),
+                          ),
                         const PopupMenuItem(
                           value: 'leave',
                           child: Text('Leave room'),

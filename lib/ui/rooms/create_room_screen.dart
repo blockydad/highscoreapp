@@ -9,20 +9,43 @@ import '../premium.dart';
 import 'rooms_widgets.dart';
 
 /// Name and marquee color for a new room. Pops with the created room after
-/// the "Room ready" screen.
+/// the "Room ready" screen. With [editing], the owner changes an existing
+/// room's name and color instead.
 class CreateRoomScreen extends StatefulWidget {
-  const CreateRoomScreen({super.key, required this.store});
+  const CreateRoomScreen({super.key, required this.store, this.editing});
 
   final AppStore store;
+  final RoomSummary? editing;
 
   @override
   State<CreateRoomScreen> createState() => _CreateRoomScreenState();
 }
 
 class _CreateRoomScreenState extends State<CreateRoomScreen> {
-  final _name = TextEditingController();
-  int _color = roomColors.first;
+  late final _name = TextEditingController(text: widget.editing?.name);
+  late int _color = widget.editing != null &&
+          roomColors.contains(widget.editing!.color)
+      ? widget.editing!.color
+      : roomColors.first;
   bool _busy = false;
+
+  bool get _editing => widget.editing != null;
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    try {
+      await widget.store.rooms.backend!.updateRoom(
+        widget.editing!.id,
+        name: _clean,
+        color: _color,
+      );
+      if (mounted) Navigator.of(context).pop();
+    } on RoomsException catch (e) {
+      if (mounted) roomsSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -61,7 +84,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         foregroundColor: Colors.white,
         toolbarHeight: homeToolbarHeight,
         leading: const CloseButton(),
-        title: const Text('Create a room'),
+        title: Text(_editing ? 'Edit room' : 'Create a room'),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: backToJournalRow(),
@@ -79,7 +102,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
             TextField(
               key: const Key('room-name-field'),
               controller: _name,
-              autofocus: true,
+              autofocus: !_editing,
               maxLength: RoomLimits.maxRoomName,
               textCapitalization: TextCapitalization.words,
               style: const TextStyle(fontSize: 19, color: Colors.white),
@@ -136,13 +159,18 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    "1 member · you're the owner",
+                  Text(
+                    _editing
+                        ? "${widget.editing!.memberCount} "
+                            "member${widget.editing!.memberCount == 1 ? '' : 's'}"
+                            " · you're the owner"
+                        : "1 member · you're the owner",
                     style: TextStyle(color: Colors.white60, fontSize: 13),
                   ),
                 ],
               ),
             ),
+            if (!_editing) ...[
             const SizedBox(height: 22),
             const AtariLabel('Room rules'),
             const SizedBox(height: 8),
@@ -156,12 +184,13 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                 height: 1.6,
               ),
             ),
+            ],
             const SizedBox(height: 28),
             NeonButton(
               key: const Key('create-room-button'),
-              label: 'Create room',
+              label: _editing ? 'Save changes' : 'Create room',
               busy: _busy,
-              onPressed: _clean.isEmpty ? null : _create,
+              onPressed: _clean.isEmpty ? null : (_editing ? _save : _create),
             ),
           ],
         ),

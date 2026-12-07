@@ -97,6 +97,9 @@ test("only the sharer deletes a score, and nobody edits one", async () => {
 
 test("clients can't change rooms, members, invites or names", async () => {
   await assertFails(updateDoc(doc(as("josh"), "rooms/r1"), { name: "Mine now" }));
+  // Even the owner renames or recolors only through the updateRoom function,
+  // which checks ownership on the server.
+  await assertFails(updateDoc(doc(as("dana"), "rooms/r1"), { name: "New name", color: 1 }));
   await assertFails(setDoc(doc(as("josh"), "rooms/r1/members/josh"), { name: "J", role: "owner" }));
   await assertFails(getDoc(doc(as("josh"), "invites/K7Q2XD")));
   await assertFails(updateDoc(doc(as("josh"), "users/josh"), { name: "HACKER" }));

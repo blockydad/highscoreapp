@@ -191,6 +191,20 @@ class DemoRoomsBackend implements RoomsBackend {
   }
 
   @override
+  Future<void> updateRoom(
+    String roomId, {
+    required String name,
+    required int color,
+  }) async {
+    final r = _room(roomId);
+    if (r.ownerId != _uid) throw RoomsException('Only the owner can do that.');
+    r
+      ..name = name.trim()
+      ..color = color;
+    _notify();
+  }
+
+  @override
   Future<void> leaveRoom(String roomId) async {
     final r = _room(roomId);
     r.members.remove(_uid);
@@ -278,8 +292,8 @@ class _DemoRoom {
   });
 
   final String id;
-  final String name;
-  final int color;
+  String name;
+  int color;
   String ownerId;
   String code;
   final Map<String, RoomMember> members = {};

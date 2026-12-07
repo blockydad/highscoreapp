@@ -44,9 +44,13 @@ class NeonHeading extends StatelessWidget {
 
   /// Height of that band for a screen with the home screen's 64dp title bar.
   static double homeBandHeight(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final body = mq.size.height - mq.padding.top - homeToolbarHeight;
-    return SystemCarousel.cardTopFor(body);
+    // Read the window itself: inside a Scaffold body the status bar inset
+    // has already been removed from MediaQuery, which would make the band
+    // too tall and the heading sit too low.
+    final view = View.of(context);
+    final size = view.physicalSize / view.devicePixelRatio;
+    final top = view.viewPadding.top / view.devicePixelRatio;
+    return SystemCarousel.cardTopFor(size.height - top - homeToolbarHeight);
   }
 
   @override
