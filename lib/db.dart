@@ -7,7 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import 'seed_data.dart';
 import 'services/media_paths.dart';
 
-const int schemaVersion = 4;
+const int schemaVersion = 5;
 
 Future<Database> openAppDatabase() async {
   final dir = await getApplicationDocumentsDirectory();
@@ -70,6 +70,8 @@ Future<void> createSchema(DatabaseExecutor db) async {
       score INTEGER NOT NULL,
       mode_id INTEGER,
       difficulty_id INTEGER,
+      played_on TEXT,
+      controller TEXT,
       achieved_on TEXT NOT NULL,
       screenshot_path TEXT,
       created_at TEXT NOT NULL
@@ -92,6 +94,11 @@ Future<void> upgradeSchema(Database db, int oldVersion, int newVersion) async {
   if (oldVersion < 4) {
     // A premium user's own logo for a system's card (relative media path).
     await db.execute('ALTER TABLE systems ADD COLUMN custom_logo_path TEXT');
+  }
+  if (oldVersion < 5) {
+    // Optional "Where" (hardware, FPGA, ...) and controller for each score.
+    await db.execute('ALTER TABLE high_scores ADD COLUMN played_on TEXT');
+    await db.execute('ALTER TABLE high_scores ADD COLUMN controller TEXT');
   }
 }
 

@@ -37,6 +37,8 @@ void main() {
         gameId: gameId,
         score: 42000,
         modeId: mode,
+        playedOn: 'fpga',
+        controller: 'Wico Bat Handle',
         achievedOn: '2026-12-01',
       );
     });
@@ -59,6 +61,8 @@ void main() {
       MaterialApp(home: GameDetailScreen(store: store, gameId: gameId)),
     );
     await settle();
+    expect(find.textContaining('Where: FPGA'), findsOneWidget);
+    expect(find.textContaining('Controller: Wico Bat Handle'), findsOneWidget);
     await tester.longPress(find.text('42,000'));
     await settle();
     expect(find.text('Edit high score'), findsOneWidget);
@@ -66,7 +70,14 @@ void main() {
     expect(find.widgetWithText(TextField, '42000'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Expert'), findsOneWidget);
 
+    expect(find.text('FPGA'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Wico Bat Handle'), findsOneWidget);
+
     await tester.enterText(find.widgetWithText(TextField, '42000'), '24000');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Wico Bat Handle'),
+      '  ',
+    );
     await tester.tap(find.text('Save changes'));
     await settle();
 
@@ -76,5 +87,8 @@ void main() {
     expect(scores.single.score, 24000);
     expect(scores.single.modeLabel, 'Expert');
     expect(scores.single.achievedOn, '2026-12-01');
+    expect(scores.single.playedOn, 'fpga');
+    expect(scores.single.playedOnLabel, 'FPGA');
+    expect(scores.single.controller, isNull);
   });
 }

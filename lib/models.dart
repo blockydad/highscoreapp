@@ -89,6 +89,25 @@ class GameDifficulty {
       );
 }
 
+/// Where a score was played. [key] is what's stored, so labels can change.
+enum PlayedOn {
+  original('original', 'Original hardware'),
+  fpga('fpga', 'FPGA'),
+  emulation('emulation', 'Emulation'),
+  compilation('compilation', 'Compilation');
+
+  const PlayedOn(this.key, this.label);
+  final String key;
+  final String label;
+
+  static PlayedOn? fromKey(String? key) {
+    for (final p in values) {
+      if (p.key == key) return p;
+    }
+    return null;
+  }
+}
+
 class ScoreEntry {
   ScoreEntry({
     required this.id,
@@ -96,6 +115,8 @@ class ScoreEntry {
     required this.score,
     this.modeId,
     this.difficultyId,
+    this.playedOn,
+    this.controller,
     required this.achievedOn,
     this.screenshotPath,
     required this.createdAt,
@@ -108,6 +129,12 @@ class ScoreEntry {
   final int score;
   final int? modeId;
   final int? difficultyId;
+
+  /// A [PlayedOn] key, or null when not recorded.
+  final String? playedOn;
+
+  /// Free text, e.g. "Wico Bat Handle".
+  final String? controller;
   final String achievedOn;
   final String? screenshotPath;
   final String createdAt;
@@ -120,10 +147,14 @@ class ScoreEntry {
         score: m['score'] as int,
         modeId: m['mode_id'] as int?,
         difficultyId: m['difficulty_id'] as int?,
+        playedOn: m['played_on'] as String?,
+        controller: m['controller'] as String?,
         achievedOn: m['achieved_on'] as String,
         screenshotPath: m['screenshot_path'] as String?,
         createdAt: m['created_at'] as String,
         modeLabel: m['mode_label'] as String?,
         difficultyLabel: m['difficulty_label'] as String?,
       );
+
+  String? get playedOnLabel => PlayedOn.fromKey(playedOn)?.label;
 }

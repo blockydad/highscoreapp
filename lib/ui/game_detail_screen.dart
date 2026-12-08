@@ -222,6 +222,8 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   if (s.modeLabel != null) 'Mode: ${s.modeLabel}',
                   if (s.difficultyLabel != null)
                     'Difficulty: ${s.difficultyLabel}',
+                  if (s.playedOnLabel != null) 'Where: ${s.playedOnLabel}',
+                  if (s.controller != null) 'Controller: ${s.controller}',
                   'Achieved ${s.achievedOn}',
                 ].join(' · ');
                 final shot = MediaPaths.existingFile(s.screenshotPath);
