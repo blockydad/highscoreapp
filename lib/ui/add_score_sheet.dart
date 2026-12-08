@@ -36,6 +36,11 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
     text: widget.score?.difficultyLabel,
   );
 
+  late final _controllerController = TextEditingController(
+    text: widget.score?.controller,
+  );
+  late PlayedOn? _playedOn = PlayedOn.fromKey(widget.score?.playedOn);
+
   late DateTime _date = (widget.score == null
           ? null
           : DateTime.tryParse(widget.score!.achievedOn)) ??
@@ -48,6 +53,7 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
     _scoreController.dispose();
     _modeController.dispose();
     _difficultyController.dispose();
+    _controllerController.dispose();
     super.dispose();
   }
 
@@ -93,6 +99,7 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
         ? null
         : await widget.store.repo
             .getOrCreateDifficulty(widget.game.id, difficultyLabel);
+    final controller = _controllerController.text.trim();
     final achievedOn = DateFormat('yyyy-MM-dd').format(_date);
     final editing = widget.score;
     if (editing == null) {
@@ -101,6 +108,8 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
         score: score,
         modeId: modeId,
         difficultyId: difficultyId,
+        playedOn: _playedOn?.key,
+        controller: controller.isEmpty ? null : controller,
         achievedOn: achievedOn,
         screenshotPath: _screenshotPath,
       );
@@ -110,6 +119,8 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
         score: score,
         modeId: modeId,
         difficultyId: difficultyId,
+        playedOn: _playedOn?.key,
+        controller: controller.isEmpty ? null : controller,
         achievedOn: achievedOn,
         screenshotPath: _screenshotPath,
       );
@@ -160,6 +171,26 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
             TextField(
               controller: _difficultyController,
               decoration: _decoration('Difficulty level (optional)'),
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<PlayedOn?>(
+              key: const ValueKey('where-field'),
+              initialValue: _playedOn,
+              decoration: _decoration('Where (optional)'),
+              items: [
+                const DropdownMenuItem(value: null, child: Text('Not set')),
+                for (final p in PlayedOn.values)
+                  DropdownMenuItem(value: p, child: Text(p.label)),
+              ],
+              onChanged: (v) => setState(() => _playedOn = v),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('controller-field'),
+              controller: _controllerController,
+              decoration: _decoration('Controller (optional)'),
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.done,
             ),

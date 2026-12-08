@@ -49,6 +49,7 @@ class AppRepository {
   Future<List<ScoreEntry>> getAllScores() async {
     final rows = await _db.rawQuery('''
       SELECT s.id, s.game_id, s.score, s.mode_id, s.difficulty_id,
+             s.played_on, s.controller,
              s.achieved_on, s.screenshot_path, s.created_at,
              m.label AS mode_label, d.label AS difficulty_label
       FROM high_scores s
@@ -161,6 +162,8 @@ class AppRepository {
     required int score,
     int? modeId,
     int? difficultyId,
+    String? playedOn,
+    String? controller,
     required String achievedOn,
     String? screenshotPath,
   }) {
@@ -169,6 +172,8 @@ class AppRepository {
       'score': score,
       'mode_id': modeId,
       'difficulty_id': difficultyId,
+      'played_on': playedOn,
+      'controller': controller,
       'achieved_on': achievedOn,
       'screenshot_path': screenshotPath,
       'created_at': DateTime.now().toIso8601String(),
@@ -179,6 +184,7 @@ class AppRepository {
     final rows = await _db.rawQuery(
       '''
       SELECT s.id, s.game_id, s.score, s.mode_id, s.difficulty_id,
+             s.played_on, s.controller,
              s.achieved_on, s.screenshot_path, s.created_at,
              m.label AS mode_label, d.label AS difficulty_label
       FROM high_scores s
@@ -206,6 +212,8 @@ class AppRepository {
     required int score,
     int? modeId,
     int? difficultyId,
+    String? playedOn,
+    String? controller,
     required String achievedOn,
     String? screenshotPath,
   }) {
@@ -215,6 +223,8 @@ class AppRepository {
         'score': score,
         'mode_id': modeId,
         'difficulty_id': difficultyId,
+        'played_on': playedOn,
+        'controller': controller,
         'achieved_on': achievedOn,
         'screenshot_path': screenshotPath,
       },
