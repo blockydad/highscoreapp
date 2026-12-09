@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../services/media_paths.dart';
+import '../services/twin_galaxies/tg_models.dart';
 import '../store.dart';
 import 'add_score_sheet.dart';
 import 'journal_icon.dart';
@@ -13,6 +14,7 @@ import 'rooms/couch_plus_icon.dart';
 import 'score_history.dart';
 import 'share_card.dart';
 import 'settings_screen.dart';
+import 'twin_galaxies/tg_widgets.dart';
 import 'widgets.dart';
 
 class GameDetailScreen extends StatefulWidget {
@@ -33,6 +35,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   Game? _game;
   RetroSystem? _system;
   List<ScoreEntry> _scores = [];
+  TgLink? _tgLink;
 
   @override
   void initState() {
@@ -52,8 +55,10 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     if (game == null) return;
     final system = await widget.store.repo.getSystem(game.systemId);
     final scores = await widget.store.repo.getScores(game.id);
+    final tgLink = await widget.store.repo.getTgLink(game.id);
     if (mounted) {
       setState(() {
+        _tgLink = tgLink;
         _game = game;
         _system = system;
         _scores = scores;
@@ -198,6 +203,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               ],
             ),
           ),
+          TgGameSection(
+            store: widget.store,
+            game: game,
+            system: system,
+            link: _tgLink,
+            onChanged: _load,
+          ),
           const Divider(height: 1),
           Expanded(
             child: ListView.builder(
@@ -274,6 +286,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                             system: system,
                             score: s,
                             isPersonalBest: s.score == best,
+                            journalNotice: _tgLink != null,
                           ),
                         ),
                         if (widget.store.rooms.visible && system != null)

@@ -10,6 +10,7 @@ import 'services/prefs.dart';
 import 'services/screenscraper_service.dart';
 import 'services/storage_service.dart';
 import 'services/system_request_service.dart';
+import 'services/twin_galaxies/twin_galaxies_service.dart';
 
 class AppStore extends ChangeNotifier {
   AppStore({
@@ -22,10 +23,12 @@ class AppStore extends ChangeNotifier {
     SystemRequestService? systemRequests,
     Prefs? prefs,
     RoomsService? rooms,
+    TwinGalaxiesService? twinGalaxies,
   })  : prefs = prefs ?? DevicePrefs(),
         libretro = libretro ?? LibretroBoxArtService(storage: storage),
         cloud = cloud ?? CloudBackupService(repo: repo),
-        systemRequests = systemRequests ?? SystemRequestService() {
+        systemRequests = systemRequests ?? SystemRequestService(),
+        twinGalaxies = twinGalaxies ?? TwinGalaxiesService(repo: repo) {
     this.rooms = rooms ?? RoomsService(prefs: this.prefs);
   }
 
@@ -36,6 +39,9 @@ class AppStore extends ChangeNotifier {
   final EntitlementService entitlements;
   final CloudBackupService cloud;
   final SystemRequestService systemRequests;
+
+  /// Premium: link a game to its Twin Galaxies track and read its rules.
+  final TwinGalaxiesService twinGalaxies;
 
   /// Small UI preferences (such as list or tile view).
   final Prefs prefs;

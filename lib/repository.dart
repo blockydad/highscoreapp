@@ -4,6 +4,7 @@ import 'db.dart';
 import 'models.dart';
 import 'seed_data.dart';
 import 'services/media_paths.dart';
+import 'services/twin_galaxies/tg_models.dart';
 
 const int backupVersion = 2;
 
@@ -114,8 +115,60 @@ class AppRepository {
       where: 'game_id = ?',
       whereArgs: [gameId],
     );
+    await _db.delete('tg_links', where: 'game_id = ?', whereArgs: [gameId]);
     await _db.delete('games', where: 'id = ?', whereArgs: [gameId]);
   }
+
+  /// The Twin Galaxies track linked to [gameId], if any.
+  Future<TgLink?> getTgLink(int gameId) async {
+    final rows = await _db.query(
+      'tg_links',
+      where: 'game_id = ?',
+      whereArgs: [gameId],
+    );
+    return rows.isEmpty ? null : TgLink.fromMap(rows.first);
+  }
+
+  Future<void> setTgLink(TgLink link) => _db.insert(
+        'tg_links',
+        link.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+
+  Future<void> clearTgLink(int gameId) =>
+      _db.delete('tg_links', where: 'game_id = ?', whereArgs: [gameId]);
+
+  /// A cached Twin Galaxies response no older than [maxAge], else null.
+  Future<String?> tgCacheGet(String key, Duration maxAge, DateTime now) async {
+    final rows = await _db.query(
+      'tg_cache',
+      where: 'cache_key = ?',
+      whereArgs: [key],
+    );
+    if (rows.isEmpty) return null;
+    final at = rows.first['fetched_at'] as int;
+    if (now.millisecondsSinceEpoch - at > maxAge.inMilliseconds) return null;
+    return rows.first['body'] as String;
+  }
+
+  Future<void> tgCachePut(String key, String body, DateTime now) async {
+    await _db.insert(
+      'tg_cache',
+      {
+        'cache_key': key,
+        'body': body,
+        'fetched_at': now.millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// Drops cached responses older than [maxAge].
+  Future<void> tgCachePrune(Duration maxAge, DateTime now) => _db.delete(
+        'tg_cache',
+        where: 'fetched_at < ?',
+        whereArgs: [now.millisecondsSinceEpoch - maxAge.inMilliseconds],
+      );
 
   Future<List<GameMode>> getModes(int gameId) async {
     final rows = await _db.query(
@@ -272,6 +325,7 @@ class AppRepository {
     final modes = await _db.query('game_modes');
     final difficulties = await _db.query('game_difficulties');
     final scores = await _db.query('high_scores');
+    final tgLinks = await _db.query('tg_links');
     return {
       'version': backupVersion,
       'exported_at': DateTime.now().toIso8601String(),
@@ -280,6 +334,7 @@ class AppRepository {
       'game_modes': modes,
       'game_difficulties': difficulties,
       'high_scores': scores,
+      'tg_links': tgLinks,
     };
   }
 
@@ -297,6 +352,7 @@ class AppRepository {
     await _db.transaction((txn) async {
       await syncSeedSystems(txn);
       for (final table in [
+        'tg_links',
         'high_scores',
         'game_difficulties',
         'game_modes',
@@ -385,6 +441,22 @@ class AppRepository {
           score['screenshot_path'] as String?,
         );
         await txn.insert('high_scores', score);
+      }
+      // Older backups have no tg_links; links to games not restored are skipped.
+      final restoredGames = {
+        for (final g in await txn.query('games', columns: ['id'])) g['id'],
+      };
+      for (final link in rows('tg_links')) {
+        if (!restoredGames.contains(link['game_id'])) continue;
+        try {
+          await txn.insert(
+            'tg_links',
+            TgLink.fromMap(link).toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        } catch (_) {
+          // A malformed link is dropped; the game and scores still restore.
+        }
       }
     });
   }
