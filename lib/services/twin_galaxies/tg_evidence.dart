@@ -112,6 +112,9 @@ Map<String, Object?> evidenceRequest(
     'rulesTrackId': track.variationId,
     'publicRulesRevision': ?track.publicRulesRevision,
     'catalogSite': ?track.catalogSite,
+    // Players plan for TG's real scoreboard; Dev1 is TG's own test site.
+    // Saying so up front stops TG asking "MAIN or Dev1?" every time.
+    'target': 'main',
   };
   for (final q in evidenceQuestions) {
     final v = answers[q.key];

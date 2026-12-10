@@ -316,7 +316,7 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
                 children: [
                   Text('From Twin Galaxies', style: theme.textTheme.labelSmall),
                   const SizedBox(height: 6),
-                  ..._TgResultView.build(context, _result!),
+                  TgGuidanceView(result: _result!),
                 ],
               ),
             ),
@@ -505,5 +505,144 @@ class _TgResultView {
         ),
       ),
     ];
+  }
+}
+
+/// TG's planner reply in plain language. TG's own guidance sentences are
+/// shown as written (sanitized); only the field names and codes around them
+/// are turned into friendly labels. Technical fields (IDs, checksums,
+/// read/write flags) stay available under a collapsed "Details".
+class TgGuidanceView extends StatelessWidget {
+  const TgGuidanceView({super.key, required this.result});
+  final Map<String, Object?> result;
+
+  /// Fields shown up top; everything else goes under Details.
+  static const _shown = {'outcome', 'next', 'siteQuestion', 'prior'};
+
+  static const Map<String, String> outcomeTitles = {
+    'reconcile_existing_attempt': 'You already have an attempt for this',
+    'ready_to_record': 'Ready to record',
+    'ready_to_submit': 'Ready to submit',
+    'resolve_open_questions': 'A few things to sort out first',
+    'needs_more_information': 'More information needed',
+    'choose_track': 'Pick the right track first',
+    'not_eligible': 'This run may not fit this track',
+  };
+
+  static const Map<String, String> priorStates = {
+    'no_known_attempt': 'No earlier attempt',
+    'outcome_unknown': 'Earlier attempt, outcome unknown',
+    'upload_only': 'Uploaded, never submitted',
+    'submitted': 'Submitted',
+    'pending': 'Pending',
+    'rejected': 'Rejected',
+  };
+
+  static String humanize(String code) {
+    final s = code
+        .replaceAll('_', ' ')
+        .replaceAllMapped(
+          RegExp(r'([a-z0-9])([A-Z])'),
+          (m) => '${m[1]} ${m[2]}',
+        )
+        .toLowerCase()
+        .trim();
+    return s.isEmpty ? code : s[0].toUpperCase() + s.substring(1);
+  }
+
+  static String _text(Object? v) =>
+      v is String ? TgSanitize.toPlainText(v) : '';
+
+  /// Lists of sentences (open questions, alternatives, limitations...).
+  static List<String> _strings(Object? v) => v is List
+      ? [
+          for (final e in v)
+            if (_text(e).isNotEmpty) _text(e),
+        ]
+      : const [];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final data = result['data'] is Map
+        ? (result['data'] as Map).cast<String, Object?>()
+        : result;
+    final outcome = data['outcome'];
+    final next = _text(data['next']);
+    final site = _text(data['siteQuestion']);
+    final prior = data['prior'] is Map
+        ? (data['prior'] as Map).cast<String, Object?>()
+        : null;
+    final lists = <String, List<String>>{
+      for (final e in data.entries)
+        if (!_shown.contains(e.key) && _strings(e.value).isNotEmpty)
+          e.key: _strings(e.value),
+    };
+    final details = <String, Object?>{
+      for (final e in data.entries)
+        if (!_shown.contains(e.key) && !lists.containsKey(e.key))
+          e.key: e.value,
+      for (final e in result.entries)
+        if (e.key != 'data') e.key: e.value,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (outcome is String)
+          Text(
+            outcomeTitles[outcome] ?? humanize(outcome),
+            key: const ValueKey('tg-guidance-title'),
+            style: theme.textTheme.titleMedium,
+          ),
+        if (next.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(next, style: theme.textTheme.bodyMedium),
+        ],
+        if (prior != null && prior['state'] is String) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(Icons.history, size: 18),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Earlier attempt: '
+                  '${priorStates[prior['state']] ?? humanize(prior['state'] as String)}'
+                  '${prior['mayRetry'] == false ? ". Don't resend it." : ''}',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+        ],
+        // When TG asks which scoreboard, Next often already says so; only
+        // repeat it if Next doesn't.
+        if (site.isNotEmpty && !next.contains(site)) ...[
+          const SizedBox(height: 10),
+          Text(site, style: theme.textTheme.bodyMedium),
+        ],
+        for (final e in lists.entries) ...[
+          const SizedBox(height: 10),
+          Text(humanize(e.key), style: theme.textTheme.titleSmall),
+          for (final line in e.value)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, top: 2),
+              child: Text('• $line', style: theme.textTheme.bodyMedium),
+            ),
+        ],
+        if (details.isNotEmpty)
+          Theme(
+            data: theme.copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              key: const ValueKey('tg-guidance-details'),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              title: Text('Details', style: theme.textTheme.labelLarge),
+              children: _TgResultView.build(context, details),
+            ),
+          ),
+      ],
+    );
   }
 }

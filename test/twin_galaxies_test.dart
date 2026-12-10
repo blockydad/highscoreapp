@@ -626,6 +626,7 @@ void main() {
         'rulesTrackId': 3832,
         'publicRulesRevision': 'a' * 64,
         'catalogSite': 'main',
+        'target': 'main',
         'settings': 'match',
         'play': 'continuous',
       });
@@ -636,7 +637,7 @@ void main() {
     test('a bad revision is never sent, skipped answers stay out', () {
       final raw = {...track(1, 'a'), 'publicRulesRevision': 'not-hex'};
       final args = evidenceRequest(TgTrack.fromJson(raw)!, {});
-      expect(args, {'variationId': 1, 'rulesTrackId': 1});
+      expect(args, {'variationId': 1, 'rulesTrackId': 1, 'target': 'main'});
     });
 
     test('canonicalUrl from TG wins over the built link, only on TG', () {
@@ -687,10 +688,26 @@ void main() {
       final tg = FakeTg((tool, args) {
         if (tool == 'tg_plan_recording_evidence') {
           sent.add(args);
+          // Shaped like a real reply Josh got (Dec 10).
           return {
             'data': {
+              'outcome': 'reconcile_existing_attempt',
+              'next':
+                  'The earlier entry is pending. Return to the original '
+                  'submission; a provisional placement is not an accepted '
+                  'rank. Do not resend it.',
+              'catalogSite': 'main',
+              'siteQuestion':
+                  'Is this for the MAIN scoreboard or for a Dev1 test?',
+              'variationId': 2763,
+              'basis': 'caller_reported_only',
               'openQuestions': ['Show the difficulty switch at the start.'],
-              'alternatives': <Object?>[],
+              'ruleBasis': {
+                'variationId': 2763,
+                'observationChecksum': 'b' * 64,
+                'accountRead': false,
+              },
+              'prior': {'state': 'pending', 'mayRetry': false},
             },
           };
         }
@@ -781,6 +798,19 @@ void main() {
         find.text('• Show the difficulty switch at the start.'),
         findsOneWidget,
       );
+      expect(find.text('You already have an attempt for this'), findsOneWidget);
+      expect(
+        find.textContaining('The earlier entry is pending.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Earlier attempt: Pending'), findsOneWidget);
+      expect(find.textContaining('MAIN scoreboard'), findsOneWidget);
+      expect(
+        find.textContaining('b' * 20),
+        findsNothing,
+        reason: 'checksum is under Details',
+      );
+      expect(find.textContaining('reconcile_existing'), findsNothing);
       await tester.scrollUntilVisible(find.text(tgEvidenceDisclaimer), 300);
       expect(find.text(tgEvidenceDisclaimer), findsOneWidget);
       expect(find.text(tgConfirmRules), findsNothing);
