@@ -226,6 +226,8 @@ class ShareCard extends StatelessWidget {
                                           height: 26,
                                           child: Image.file(
                                             logo,
+                                            // Rendered at 3x for the share image.
+                                            cacheHeight: 26 * 3,
                                             fit: BoxFit.contain,
                                             alignment: Alignment.centerLeft,
                                           ),

@@ -261,6 +261,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                                 shot,
                                 width: 48,
                                 height: 48,
+                                cacheWidth: decodePx(context, 48),
                                 fit: BoxFit.cover,
                               ),
                             ),

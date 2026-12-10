@@ -356,6 +356,42 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _deleteEvidenceAnswers(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete all planner answers?'),
+        content: const Text(
+          'Your Twin Galaxies evidence planning answers are deleted from '
+          'this phone for every game. Linked tracks and scores stay.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final n = await store.repo.clearAllEvidenceAnswers();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            n == 0
+                ? 'There were no saved answers.'
+                : 'Deleted answers for $n game${n == 1 ? '' : 's'}.',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -405,6 +441,16 @@ class SettingsScreen extends StatelessWidget {
             _cloudSection(context),
             const Divider(),
             GameRoomsSettings(store: store),
+            ListTile(
+              key: const ValueKey('tg-delete-all-answers'),
+              leading: const Icon(Icons.delete_sweep_outlined),
+              title: const Text('Delete evidence planner answers'),
+              subtitle: const Text(
+                'Twin Galaxies evidence planning answers are saved on this '
+                'phone by Attract Mode. Delete them for every game.',
+              ),
+              onTap: () => _deleteEvidenceAnswers(context),
+            ),
             ListTile(
               leading: Icon(store.isPremium ? Icons.add_box : Icons.lock),
               title: const Row(

@@ -2,6 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/media_paths.dart';
 
+/// Device pixels for [logical] pixels, for decoding an image at the size it
+/// is drawn instead of its full resolution (a phone photo used as box art
+/// can be 12 MP; decoded at 88 px tall it is a few KB).
+int decodePx(BuildContext context, double logical) =>
+    (logical * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(1, 4096);
+
 List<Color> accentColors(List<String> hexes) => hexes
     .map((h) => Color(int.parse(h.replaceFirst('#', ''), radix: 16) | 0xFF000000))
     .toList();
@@ -61,12 +67,16 @@ Widget systemImage(
   }
   return ClipRRect(
     borderRadius: BorderRadius.circular(8),
-    child: Image.asset(
-      asset,
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) => fallback,
+    child: Builder(
+      builder: (context) => Image.asset(
+        asset,
+        width: size,
+        height: size,
+        // Logos are wider than tall, so the width bounds the decode.
+        cacheWidth: decodePx(context, size),
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      ),
     ),
   );
 }
@@ -90,7 +100,14 @@ Widget boxArtImage(
         alignment: alignment,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Image.file(file, fit: BoxFit.contain),
+          child: Builder(
+            builder: (context) => Image.file(
+              file,
+              fit: BoxFit.contain,
+              // Box art is taller than wide, so the height bounds it.
+              cacheHeight: decodePx(context, height),
+            ),
+          ),
         ),
       ),
     );

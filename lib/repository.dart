@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 
 import 'db.dart';
 import 'models.dart';
 import 'seed_data.dart';
 import 'services/media_paths.dart';
+import 'services/twin_galaxies/tg_evidence.dart';
 import 'services/twin_galaxies/tg_models.dart';
 
 const int backupVersion = 2;
@@ -116,6 +119,7 @@ class AppRepository {
       whereArgs: [gameId],
     );
     await _db.delete('tg_links', where: 'game_id = ?', whereArgs: [gameId]);
+    await clearEvidenceAnswers(gameId);
     await _db.delete('games', where: 'id = ?', whereArgs: [gameId]);
   }
 
@@ -135,8 +139,59 @@ class AppRepository {
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
-  Future<void> clearTgLink(int gameId) =>
-      _db.delete('tg_links', where: 'game_id = ?', whereArgs: [gameId]);
+  /// Unlinking also forgets that game's evidence-planner answers.
+  Future<void> clearTgLink(int gameId) async {
+    await _db.delete('tg_links', where: 'game_id = ?', whereArgs: [gameId]);
+    await clearEvidenceAnswers(gameId);
+  }
+
+  Future<EvidenceAnswers?> getEvidenceAnswers(int gameId) async {
+    final rows = await _db.query(
+      'tg_evidence_answers',
+      where: 'game_id = ?',
+      whereArgs: [gameId],
+    );
+    if (rows.isEmpty) return null;
+    final r = rows.first;
+    Map<String, String> answers;
+    try {
+      answers = (jsonDecode(r['answers'] as String) as Map)
+          .map((k, v) => MapEntry('$k', '$v'));
+    } catch (_) {
+      answers = {};
+    }
+    return EvidenceAnswers(
+      gameId: gameId,
+      variationId: r['variation_id'] as int,
+      answers: answers,
+      updatedAt: r['updated_at'] as String,
+    );
+  }
+
+  Future<void> setEvidenceAnswers(
+    int gameId,
+    int variationId,
+    Map<String, String> answers,
+  ) =>
+      _db.insert(
+        'tg_evidence_answers',
+        {
+          'game_id': gameId,
+          'variation_id': variationId,
+          'answers': jsonEncode(answers),
+          'updated_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+
+  Future<void> clearEvidenceAnswers(int gameId) => _db.delete(
+        'tg_evidence_answers',
+        where: 'game_id = ?',
+        whereArgs: [gameId],
+      );
+
+  /// Returns how many games' answers were deleted.
+  Future<int> clearAllEvidenceAnswers() => _db.delete('tg_evidence_answers');
 
   /// A cached Twin Galaxies response no older than [maxAge], else null.
   Future<String?> tgCacheGet(String key, Duration maxAge, DateTime now) async {

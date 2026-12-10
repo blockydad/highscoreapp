@@ -32,8 +32,8 @@ class TgRateLimited extends TgException {
 }
 
 /// A minimal client for Twin Galaxies' public MCP endpoint (Streamable
-/// HTTP, JSON-RPC). It only ever calls the two tools TG approved for this
-/// app, as plain native HTTPS requests: no WebView, no browser, no Origin
+/// HTTP, JSON-RPC). It only ever calls the tools TG approved for this app
+/// ([allowedTools]), as plain native HTTPS requests: no WebView, no browser, no Origin
 /// header, no account.
 ///
 /// Requests only go out when the player taps something. Even so, the client
@@ -48,6 +48,7 @@ class TgClient {
   static const allowedTools = {
     'tg_record_search_games_v1',
     'tg_record_list_tracks_v1',
+    'tg_plan_recording_evidence',
   };
 
   /// Our own ceiling, below TG's 30 a minute.

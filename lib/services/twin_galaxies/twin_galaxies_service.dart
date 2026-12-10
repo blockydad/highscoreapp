@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../repository.dart';
 import 'tg_client.dart';
+import 'tg_evidence.dart';
 import 'tg_models.dart';
 
 /// A result plus when Twin Galaxies sent it (cached results are reused for
@@ -131,9 +132,13 @@ class TwinGalaxiesService {
       refresh: refresh,
     );
     final parsed = TgPage.parse(res.value, TgTrack.fromJson);
+    final site = res.value['catalogSite'];
     return TgFetched(
       TgPage(
-        items: parsed.items.whereType<TgTrack>().toList(),
+        items: parsed.items
+            .whereType<TgTrack>()
+            .map((t) => t.withCatalogSite(site is String ? site : null))
+            .toList(),
         page: parsed.page,
         total: parsed.total,
         nextPage: parsed.nextPage,
@@ -192,4 +197,14 @@ class TwinGalaxiesService {
       );
 
   Future<void> unlink(int gameId) => repo.clearTgLink(gameId);
+
+  /// Planning guidance from TG for one observed track and the player's
+  /// fixed-choice answers. Sent only when the player taps, never cached.
+  Future<Map<String, Object?>> planEvidence(
+    TgTrack track,
+    Map<String, String> answers,
+  ) => client.callTool(
+    'tg_plan_recording_evidence',
+    evidenceRequest(track, answers),
+  );
 }

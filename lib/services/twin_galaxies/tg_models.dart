@@ -1,4 +1,7 @@
 import 'tg_sanitize.dart';
+import 'tg_urls.dart';
+
+export 'tg_urls.dart' show TgUrls;
 
 /// The exact attribution Twin Galaxies asked for. Shown under any track
 /// information, always with a link to that track's Twin Galaxies page.
@@ -8,32 +11,6 @@ const String tgAttribution =
 /// How scores on a linked game are labelled, everywhere they appear.
 const String tgJournalNotice =
     'Personal journal entry. Not submitted to or verified by Twin Galaxies.';
-
-const String tgSite = 'https://www.twingalaxies.com';
-
-/// Builds Twin Galaxies page URLs from the slugs the API returned (never from
-/// names: some slugs are spelled differently from the display names).
-class TgUrls {
-  TgUrls._();
-
-  static String _seg(String s) => Uri.encodeComponent(s);
-
-  /// A track's leaderboard page (platform first).
-  static String track({
-    required String platformSlug,
-    required String gameSlug,
-    required String variationSlug,
-  }) =>
-      '$tgSite/records/leaderboard/game-performance/'
-      '${_seg(platformSlug)}/${_seg(gameSlug)}/${_seg(variationSlug)}';
-
-  /// A game's page on one platform, listing all its tracks (game first).
-  static String game({
-    required String gameSlug,
-    required String platformSlug,
-  }) =>
-      '$tgSite/games/leaderboard-details/${_seg(gameSlug)}/${_seg(platformSlug)}';
-}
 
 /// One page of results, with Twin Galaxies' own paging fields.
 class TgPage<T> {
@@ -78,6 +55,8 @@ class TgPage<T> {
     );
   }
 }
+
+String? _site(Object? v) => v == 'main' || v == 'dev1' ? v as String : null;
 
 int? _int(Object? v) =>
     v is int ? v : (v is num ? v.toInt() : int.tryParse('$v'));
@@ -147,6 +126,9 @@ class TgTrack {
     required this.incompleteFields,
     required this.missingRuleFields,
     this.observedAt,
+    this.publicRulesRevision,
+    this.catalogSite,
+    this.canonicalUrl,
   });
 
   final int gameId;
@@ -172,9 +154,41 @@ class TgTrack {
   final List<String> missingRuleFields;
   final String? observedAt;
 
+  /// TG's checksum of the rules as observed (64 hex). Sent to the evidence
+  /// planner only as copied from the same observation the player read.
+  final String? publicRulesRevision;
+
+  /// Which TG catalogue the observation came from ("main" or "dev1").
+  final String? catalogSite;
+
+  /// TG's own link for the track, once their API sends one.
+  final String? canonicalUrl;
+
+  TgTrack withCatalogSite(String? site) => TgTrack(
+    gameId: gameId,
+    platformId: platformId,
+    variationId: variationId,
+    gameSlug: gameSlug,
+    platformSlug: platformSlug,
+    variationSlug: variationSlug,
+    title: title,
+    acceptsNewScores: acceptsNewScores,
+    direction: direction,
+    rulesTrack: rulesTrack,
+    rulesAdditional: rulesAdditional,
+    rulesPlatform: rulesPlatform,
+    incompleteFields: incompleteFields,
+    missingRuleFields: missingRuleFields,
+    observedAt: observedAt,
+    publicRulesRevision: publicRulesRevision,
+    catalogSite: site ?? catalogSite,
+    canonicalUrl: canonicalUrl,
+  );
+
   bool get isComplete => incompleteFields.isEmpty && missingRuleFields.isEmpty;
 
   String get pageUrl => TgUrls.track(
+    canonicalUrl: canonicalUrl,
     platformSlug: platformSlug,
     gameSlug: gameSlug,
     variationSlug: variationSlug,
@@ -230,8 +244,16 @@ class TgTrack {
       incompleteFields: incomplete,
       missingRuleFields: missing,
       observedAt: m['observedAt'] as String?,
+      publicRulesRevision: _revision(m['publicRulesRevision']),
+      catalogSite: _site(m['catalogSite']),
+      canonicalUrl: m['canonicalUrl'] is String
+          ? m['canonicalUrl'] as String
+          : null,
     );
   }
+
+  static String? _revision(Object? v) =>
+      v is String && RegExp(r'^[a-f0-9]{64}$').hasMatch(v) ? v : null;
 
   Map<String, Object?> toJson() => {
     'gameId': gameId,

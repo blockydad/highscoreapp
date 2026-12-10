@@ -10,6 +10,8 @@ import 'package:highscoreapp/services/prefs.dart';
 import 'package:highscoreapp/services/screenscraper_service.dart';
 import 'package:highscoreapp/services/storage_service.dart';
 import 'package:highscoreapp/services/twin_galaxies/tg_client.dart';
+import 'package:highscoreapp/services/twin_galaxies/tg_evidence.dart';
+import 'package:highscoreapp/ui/twin_galaxies/tg_evidence_screen.dart';
 import 'package:highscoreapp/services/twin_galaxies/tg_models.dart';
 import 'package:highscoreapp/services/twin_galaxies/tg_sanitize.dart';
 import 'package:highscoreapp/services/twin_galaxies/twin_galaxies_service.dart';
@@ -37,6 +39,7 @@ Map<String, Object?> track(
   'title': 'Track $id',
   'acceptsNewScores': true,
   'direction': 'higher',
+  'publicRulesRevision': 'a' * 64,
   'rules':
       rules ??
       {
@@ -207,10 +210,7 @@ void main() {
     test('only the two approved tools can be called', () async {
       final tg = FakeTg((_, _) => page([], 1, null));
       final c = TgClient(httpClient: tg.client);
-      expect(
-        () => c.callTool('tg_plan_recording_evidence', {}),
-        throwsArgumentError,
-      );
+      expect(() => c.callTool('tg_read_first_visit', {}), throwsArgumentError);
       expect(tg.requests, isEmpty);
     });
 
@@ -606,6 +606,181 @@ void main() {
           linked ? findsOneWidget : findsNothing,
         );
       }
+    });
+  });
+
+  group('evidence planner', () {
+    final t = TgTrack.fromJson(
+      track(3832, 'ntsc-points'),
+    )!.withCatalogSite('main');
+
+    test('sends only schema identifiers and picked answers', () {
+      final args = evidenceRequest(t, {
+        'settings': 'match',
+        'play': 'continuous',
+        'bogus': 'x',
+        'rules': 'not-an-option',
+      });
+      expect(args, {
+        'variationId': 3832,
+        'rulesTrackId': 3832,
+        'publicRulesRevision': 'a' * 64,
+        'catalogSite': 'main',
+        'settings': 'match',
+        'play': 'continuous',
+      });
+      expect(evidenceRequestFields.containsAll(args.keys), isTrue);
+      expect(args.keys, isNot(contains('gameId')));
+    });
+
+    test('a bad revision is never sent, skipped answers stay out', () {
+      final raw = {...track(1, 'a'), 'publicRulesRevision': 'not-hex'};
+      final args = evidenceRequest(TgTrack.fromJson(raw)!, {});
+      expect(args, {'variationId': 1, 'rulesTrackId': 1});
+    });
+
+    test('canonicalUrl from TG wins over the built link, only on TG', () {
+      final c = TgTrack.fromJson({
+        ...track(1, 'a'),
+        'canonicalUrl': 'https://www.twingalaxies.com/t/1',
+      })!;
+      expect(c.pageUrl, 'https://www.twingalaxies.com/t/1');
+      final evil = TgTrack.fromJson({
+        ...track(1, 'a'),
+        'canonicalUrl': 'https://evil.example/t/1',
+      })!;
+      expect(evil.pageUrl, contains('twingalaxies.com/records/'));
+    });
+
+    test('answers: saved, reset, cleared by unlink, never backed up', () async {
+      final db = await openAppDatabaseAt(
+        inMemoryDatabasePath,
+        factory: databaseFactoryFfiNoIsolate,
+      );
+      final repo = AppRepository(db);
+      final system = (await repo.getSystems()).first;
+      final g1 = await repo.addGame(systemId: system.id, name: 'A');
+      final g2 = await repo.addGame(systemId: system.id, name: 'B');
+      await repo.setEvidenceAnswers(g1, 3832, {'play': 'gap'});
+      await repo.setEvidenceAnswers(g2, 3832, {'play': 'continuous'});
+      expect((await repo.getEvidenceAnswers(g1))!.answers, {'play': 'gap'});
+      final backup = jsonEncode(await repo.exportBackup());
+      expect(backup, isNot(contains('continuous')));
+      await repo.clearEvidenceAnswers(g1);
+      expect(await repo.getEvidenceAnswers(g1), isNull);
+      expect(await repo.getEvidenceAnswers(g2), isNotNull);
+      await repo.clearTgLink(g2);
+      expect(await repo.getEvidenceAnswers(g2), isNull);
+      await repo.setEvidenceAnswers(g1, 1, {'a': 'b'});
+      await repo.setEvidenceAnswers(g2, 1, {'a': 'b'});
+      expect(await repo.clearAllEvidenceAnswers(), 2);
+    });
+
+    testWidgets('screen shows TG wording, storage notice and the reply', (
+      tester,
+    ) async {
+      MediaPaths.setBaseForTesting('/nonexistent');
+      addTearDown(() => MediaPaths.setBaseForTesting(null));
+      late AppRepository repo;
+      late int gameId;
+      final sent = <Map<String, Object?>>[];
+      final tg = FakeTg((tool, args) {
+        if (tool == 'tg_plan_recording_evidence') {
+          sent.add(args);
+          return {
+            'data': {
+              'openQuestions': ['Show the difficulty switch at the start.'],
+              'alternatives': <Object?>[],
+            },
+          };
+        }
+        return page([track(3832, 'ntsc-points')], 1, null);
+      });
+      final entitlements = EntitlementService(
+        backend: BetaTestStore(MemoryPrefs()),
+      );
+      await tester.runAsync(() async {
+        final db = await openAppDatabaseAt(
+          inMemoryDatabasePath,
+          factory: databaseFactoryFfiNoIsolate,
+        );
+        repo = AppRepository(db);
+        final system = (await repo.getSystems()).first;
+        gameId = await repo.addGame(systemId: system.id, name: 'Pitfall!');
+        // The in-memory database is shared across tests: start uncached.
+        await repo.tgCachePrune(
+          Duration.zero,
+          DateTime.now().add(const Duration(days: 1)),
+        );
+        await entitlements.init();
+        await entitlements.purchasePremium();
+      });
+      final store = AppStore(
+        repo: repo,
+        storage: StorageService(),
+        screenscraper: ScreenscraperService(),
+        entitlements: entitlements,
+        twinGalaxies: TwinGalaxiesService(
+          repo: repo,
+          client: TgClient(httpClient: tg.client),
+        ),
+      );
+      final link = TgLink(
+        gameId: gameId,
+        tgGameId: 1479,
+        tgPlatformId: 5,
+        tgVariationId: 3832,
+        gameSlug: 'pitfall',
+        platformSlug: 'atari-2600-vcs',
+        variationSlug: 'ntsc-points',
+        trackTitle: 'NTSC (Points)',
+        platformName: 'Atari 2600 / VCS',
+        linkedAt: '',
+      );
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TgEvidenceScreen(store: store, link: link),
+        ),
+      );
+      Future<void> settle() async {
+        for (var i = 0; i < 6; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+      }
+
+      await settle();
+      expect(find.byKey(const ValueKey('tg-answers-stored')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('tg-q-play-gap')),
+        300,
+      );
+      await tester.tap(find.byKey(const ValueKey('tg-q-play-gap')));
+      await settle();
+      final saved = await tester.runAsync(
+        () => repo.getEvidenceAnswers(gameId),
+      );
+      expect(saved!.answers, {'play': 'gap'});
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('tg-evidence-ask')),
+        300,
+      );
+      await tester.tap(find.byKey(const ValueKey('tg-evidence-ask')));
+      await settle();
+      expect(sent.single['play'], 'gap');
+      expect(sent.single.containsKey('gameId'), isFalse);
+      expect(
+        find.text('• Show the difficulty switch at the start.'),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(find.text(tgConfirmRules), 300);
+      expect(find.text(tgEvidenceDisclaimer), findsOneWidget);
+      expect(find.text(tgConfirmRules), findsOneWidget);
     });
   });
 }

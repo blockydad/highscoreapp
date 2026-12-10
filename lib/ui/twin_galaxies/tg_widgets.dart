@@ -9,6 +9,7 @@ import '../../services/twin_galaxies/tg_sanitize.dart';
 import '../../services/twin_galaxies/twin_galaxies_service.dart';
 import '../../store.dart';
 import '../premium.dart';
+import 'tg_evidence_screen.dart';
 
 Future<void> openTgPage(BuildContext context, String url) async {
   final ok = await launchUrl(
@@ -226,6 +227,18 @@ class TgGameSection extends StatelessWidget {
                       ),
                       label: const Text('Current public rules'),
                       onPressed: () => _rules(context),
+                    ),
+                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      key: const ValueKey('tg-evidence'),
+                      icon: Icon(
+                        store.isPremium
+                            ? Icons.fact_check_outlined
+                            : Icons.lock,
+                        size: 18,
+                      ),
+                      label: const Text('Evidence planning guidance'),
+                      onPressed: () => openEvidencePlanner(context, store, l),
                     ),
                     const SizedBox(height: 8),
                     const TgJournalNotice(),
@@ -747,6 +760,19 @@ class _TgRulesScreenState extends State<TgRulesScreen> {
               label: const Text('Open on Twin Galaxies'),
               onPressed: () => openTgPage(context, _url),
             ),
+            if (widget.link != null && t != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.fact_check_outlined),
+                label: const Text('Evidence planning guidance'),
+                onPressed: () => openEvidencePlanner(
+                  context,
+                  widget.store,
+                  widget.link!,
+                  track: t,
+                ),
+              ),
+            ],
             if (widget.onLink != null) ...[
               const SizedBox(height: 8),
               FilledButton.icon(
