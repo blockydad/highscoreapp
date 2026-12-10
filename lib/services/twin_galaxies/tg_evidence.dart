@@ -11,8 +11,7 @@ const String tgConfirmRules =
     'Confirm the current rules on Twin Galaxies before recording or submitting.';
 
 const String tgAnswersStoredNotice =
-    'Your answers are saved on this phone by Attract Mode, not by Twin '
-    'Galaxies. They are not backed up or synced. Reset them any time.';
+    'Answers are saved on this phone by Attract Mode, not Twin Galaxies.';
 
 /// One fixed-choice question for tg_plan_recording_evidence. [key] and the
 /// option values are the tool's own schema names; nothing free-form is ever
@@ -26,10 +25,15 @@ class EvidenceQuestion {
 }
 
 const List<EvidenceQuestion> evidenceQuestions = [
-  EvidenceQuestion('rules', 'Have you read all the rules for this track?', [
-    ('read_in_full', 'Yes, in full'),
-    ('incomplete', 'Not all of them'),
-  ], help: 'Track, additional, platform and general rules.'),
+  EvidenceQuestion(
+    'rules',
+    'Have you read all the rules for this track?',
+    [('read_in_full', 'Yes, in full'), ('incomplete', 'Not all of them')],
+    help:
+        'Twin Galaxies lists track rules, extra rules and platform '
+        'rules, plus its general rules for every submission. This asks '
+        'whether you have read all of them, not just the first section.',
+  ),
   EvidenceQuestion('entries', 'Is this track open for new scores?', [
     ('open', 'Open'),
     ('closed', 'Closed'),
@@ -44,8 +48,9 @@ const List<EvidenceQuestion> evidenceQuestions = [
       ('unknown', 'Not sure'),
     ],
     help:
-        'Game, platform, release, difficulty, techniques, category and '
-        'scoring unit.',
+        'Check that you played the same game and version, on the platform '
+        'and difficulty the rules name, and only used techniques they '
+        'allow.',
   ),
   EvidenceQuestion(
     'edition',
@@ -56,11 +61,18 @@ const List<EvidenceQuestion> evidenceQuestions = [
       ('unknown', 'Not sure'),
     ],
   ),
-  EvidenceQuestion('evidenceMethod', 'How is your run documented?', [
-    ('recording', 'A video recording'),
-    ('alternative_allowed', 'Another method these rules allow'),
-    ('alternative_unconfirmed', 'Another method, not confirmed in the rules'),
-  ]),
+  EvidenceQuestion(
+    'evidenceMethod',
+    'How is your run documented?',
+    help:
+        'Most tracks need a video. Pick another method only if these rules '
+        'say it is allowed, or if you are not sure they do.',
+    [
+      ('recording', 'A video recording'),
+      ('alternative_allowed', 'Another method these rules allow'),
+      ('alternative_unconfirmed', 'Another method, not confirmed in the rules'),
+    ],
+  ),
   EvidenceQuestion('play', 'Does the recording show the play without gaps?', [
     ('continuous', 'Yes, continuous'),
     ('gap', 'There are gaps'),

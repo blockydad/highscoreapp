@@ -70,7 +70,11 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
     if (!mounted || saved == null) return;
     // Answers given for another track don't carry over.
     if (saved.variationId != widget.link.tgVariationId) return;
-    setState(() => _answers = Map.of(saved.answers));
+    setState(() {
+      _answers = Map.of(saved.answers);
+      // Coming back to saved answers: start on the review.
+      if (_answers.isNotEmpty) _step = _count;
+    });
   }
 
   Future<void> _loadTrack() async {
@@ -134,6 +138,7 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
       setState(() {
         _answers = {};
         _result = null;
+        _step = 0;
       });
     }
   }
@@ -156,13 +161,184 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
     }
   }
 
+  /// Which question is showing; [_count] is the review step.
+  int _step = 0;
+  static int get _count => evidenceQuestions.length;
+
+  void _go(int step) => setState(() => _step = step.clamp(0, _count));
+
+  Future<void> _pick(EvidenceQuestion q, String value) async {
+    final clear = _answers[q.key] == value;
+    await _answer(q.key, clear ? null : value);
+    // Picking an answer moves on; tapping it again just clears it.
+    if (!clear && mounted) _go(_step + 1);
+  }
+
+  void _showHelp(EvidenceQuestion q) => showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(q.prompt),
+      content: Text(q.help!),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
+
+  String _answerLabel(EvidenceQuestion q) {
+    final v = _answers[q.key];
+    for (final (value, label) in q.options) {
+      if (value == v) return label;
+    }
+    return 'Skipped';
+  }
+
+  Widget _question(BuildContext context, EvidenceQuestion q) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Question ${_step + 1} of $_count',
+          style: theme.textTheme.labelMedium,
+        ),
+        const SizedBox(height: 6),
+        LinearProgressIndicator(value: (_step + 1) / (_count + 1)),
+        const SizedBox(height: 20),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(q.prompt, style: theme.textTheme.titleLarge)),
+            if (q.help != null)
+              IconButton(
+                key: ValueKey('tg-q-help-${q.key}'),
+                tooltip: 'What does this mean?',
+                icon: const Icon(Icons.info_outline),
+                onPressed: () => _showHelp(q),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        for (final (value, label) in q.options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: _answers[q.key] == value
+                  ? FilledButton(
+                      key: ValueKey('tg-q-${q.key}-$value'),
+                      onPressed: () => _pick(q, value),
+                      child: Text(label),
+                    )
+                  : OutlinedButton(
+                      key: ValueKey('tg-q-${q.key}-$value'),
+                      onPressed: () => _pick(q, value),
+                      child: Text(label),
+                    ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            if (_step > 0)
+              TextButton.icon(
+                onPressed: () => _go(_step - 1),
+                icon: const Icon(Icons.arrow_back),
+                label: const Text('Back'),
+              ),
+            const Spacer(),
+            TextButton(
+              key: const ValueKey('tg-q-next'),
+              onPressed: () => _go(_step + 1),
+              // Skipped questions stay unknown.
+              child: Text(_answers.containsKey(q.key) ? 'Next' : 'Skip'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _review(BuildContext context) {
+    final theme = Theme.of(context);
+    final t = _track;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Your answers', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 4),
+        for (var i = 0; i < _count; i++)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(evidenceQuestions[i].prompt),
+            subtitle: Text(_answerLabel(evidenceQuestions[i])),
+            trailing: const Icon(Icons.edit_outlined, size: 18),
+            onTap: () => _go(i),
+          ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const ValueKey('tg-evidence-ask'),
+            onPressed: t == null || _asking ? null : _ask,
+            icon: const Icon(Icons.fact_check_outlined),
+            label: const Text('Get guidance'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_asking)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              _error is TgException
+                  ? (_error as TgException).message
+                  : 'Something went wrong.',
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
+        if (_result != null) ...[
+          Card(
+            key: const ValueKey('tg-evidence-result'),
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('From Twin Galaxies', style: theme.textTheme.labelSmall),
+                  const SizedBox(height: 6),
+                  ..._TgResultView.build(context, _result!),
+                ],
+              ),
+            ),
+          ),
+        ],
+        // TG's required wording, word for word.
+        Text(
+          tgEvidenceDisclaimer,
+          key: const ValueKey('tg-evidence-disclaimer'),
+          style: theme.textTheme.bodySmall,
+        ),
+        TgAttribution(url: t?.pageUrl ?? widget.link.pageUrl),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final t = _track;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Evidence planning guidance'),
+        title: const Text('Evidence planning'),
         actions: [
           IconButton(
             key: const ValueKey('tg-evidence-reset'),
@@ -176,25 +352,14 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(widget.link.trackTitle, style: theme.textTheme.titleLarge),
-            if (widget.link.platformName.isNotEmpty)
-              Text(widget.link.platformName),
-            const SizedBox(height: 8),
-            Text(
-              'Answer what you know about a recorded run. Skip anything '
-              "you're not sure of; it stays unknown. Only your choices and "
-              "this track's Twin Galaxies identifiers are sent, and only "
-              'when you tap Get guidance.',
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
+            Text(widget.link.trackTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
             Row(
               key: const ValueKey('tg-answers-stored'),
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   Icons.phone_android,
-                  size: 16,
+                  size: 14,
                   color: theme.textTheme.bodySmall?.color,
                 ),
                 const SizedBox(width: 6),
@@ -206,89 +371,24 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             if (_loadingTrack)
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Center(child: CircularProgressIndicator()),
               ),
             if (_gone)
-              const Text(
-                'Twin Galaxies no longer lists this track. Link another '
-                'track to plan evidence for it.',
-              ),
-            for (final q in evidenceQuestions) ...[
-              Text(q.prompt, style: theme.textTheme.titleSmall),
-              if (q.help != null)
-                Text(q.help!, style: theme.textTheme.bodySmall),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final (value, label) in q.options)
-                    ChoiceChip(
-                      key: ValueKey('tg-q-${q.key}-$value'),
-                      label: Text(label),
-                      selected: _answers[q.key] == value,
-                      onSelected: (on) => _answer(q.key, on ? value : null),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-            ],
-            FilledButton.icon(
-              key: const ValueKey('tg-evidence-ask'),
-              onPressed: t == null || _asking ? null : _ask,
-              icon: const Icon(Icons.fact_check_outlined),
-              label: const Text('Get guidance'),
-            ),
-            const SizedBox(height: 12),
-            if (_asking)
               const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: EdgeInsets.only(bottom: 12),
                 child: Text(
-                  _error is TgException
-                      ? (_error as TgException).message
-                      : 'Something went wrong.',
-                  style: TextStyle(color: theme.colorScheme.error),
+                  'Twin Galaxies no longer lists this track. Link another '
+                  'track to plan evidence for it.',
                 ),
               ),
-            if (_result != null)
-              Card(
-                key: const ValueKey('tg-evidence-result'),
-                margin: const EdgeInsets.only(bottom: 12),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'From Twin Galaxies',
-                        style: theme.textTheme.labelSmall,
-                      ),
-                      const SizedBox(height: 6),
-                      ..._TgResultView.build(context, _result!),
-                    ],
-                  ),
-                ),
-              ),
-            const Divider(),
-            Text(
-              tgEvidenceDisclaimer,
-              key: const ValueKey('tg-evidence-disclaimer'),
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 6),
-            Text(tgConfirmRules, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 8),
-            const TgJournalNotice(),
-            TgAttribution(url: t?.pageUrl ?? widget.link.pageUrl),
+            if (_step < _count)
+              _question(context, evidenceQuestions[_step])
+            else
+              _review(context),
           ],
         ),
       ),

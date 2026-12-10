@@ -756,20 +756,23 @@ void main() {
 
       await settle();
       expect(find.byKey(const ValueKey('tg-answers-stored')), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('tg-q-play-gap')),
-        300,
-      );
+      // One question at a time: skip to "play" (the 6th), answer it, and
+      // skip the rest to the review.
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(find.byKey(const ValueKey('tg-q-next')));
+        await settle();
+      }
+      expect(find.byKey(const ValueKey('tg-q-help-play')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('tg-q-play-gap')));
       await settle();
       final saved = await tester.runAsync(
         () => repo.getEvidenceAnswers(gameId),
       );
       expect(saved!.answers, {'play': 'gap'});
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('tg-evidence-ask')),
-        300,
-      );
+      while (find.byKey(const ValueKey('tg-q-next')).evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(const ValueKey('tg-q-next')));
+        await settle();
+      }
       await tester.tap(find.byKey(const ValueKey('tg-evidence-ask')));
       await settle();
       expect(sent.single['play'], 'gap');
@@ -778,9 +781,9 @@ void main() {
         find.text('• Show the difficulty switch at the start.'),
         findsOneWidget,
       );
-      await tester.scrollUntilVisible(find.text(tgConfirmRules), 300);
+      await tester.scrollUntilVisible(find.text(tgEvidenceDisclaimer), 300);
       expect(find.text(tgEvidenceDisclaimer), findsOneWidget);
-      expect(find.text(tgConfirmRules), findsOneWidget);
+      expect(find.text(tgConfirmRules), findsNothing);
     });
   });
 }
