@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../rooms/rooms_backend.dart';
+import '../../rooms/rooms_models.dart';
 import '../../store.dart';
 import '../premium.dart';
+import 'hand_over_rooms_screen.dart';
 import 'rooms_screen.dart';
 import 'couch_plus_icon.dart';
 
@@ -71,23 +73,84 @@ class GameRoomsSettings extends StatelessWidget {
   }
 
   Future<void> _delete(BuildContext context, RoomsBackend backend) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete your Game Rooms account?'),
-        content: const Text(
-          'You leave every room, your shared scores are deleted, and your '
-          'sign-in is removed. This cannot be undone. Your journal stays on '
-          'this phone.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (ok != true) return;
+    // Rooms the player owns that other people are in would be deleted too.
+    final me = backend.uid;
+    List<RoomSummary> owned = const [];
     try {
+      owned = [
+        for (final r in await backend.rooms().first)
+          if (me != null && r.isOwner(me) && r.memberCount > 1) r,
+      ];
+    } catch (_) {
+      // Can't list rooms: fall back to the plain warning below.
+    }
+    if (!context.mounted) return;
+    Map<String, String>? heirs;
+    if (owned.isEmpty) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Delete your Game Rooms account?'),
+          content: const Text(
+            'You leave every room, your shared scores are deleted, and your '
+            'sign-in is removed. This cannot be undone. Your journal stays '
+            'on this phone.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    } else {
+      final n = owned.length;
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          key: const Key('delete-owned-rooms-warning'),
+          title: Text(n == 1 ? 'You own a room' : 'You own $n rooms'),
+          content: Text(
+            'Deleting your account also deletes '
+            '${n == 1 ? 'this room' : 'these rooms'} for everyone in them: '
+            '${owned.map((r) => r.name).join(', ')}. '
+            'Their members will be told you deleted '
+            '${n == 1 ? 'it' : 'them'}.\n\n'
+            'You can choose a new owner for each room first, so '
+            '${n == 1 ? 'it carries' : 'they carry'} on without you.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              key: const Key('delete-with-rooms'),
+              onPressed: () => Navigator.pop(ctx, 'delete'),
+              child: Text(n == 1 ? 'Delete room too' : 'Delete rooms too'),
+            ),
+            FilledButton(
+              key: const Key('choose-new-owners'),
+              onPressed: () => Navigator.pop(ctx, 'hand-over'),
+              child: const Text('Choose new owners'),
+            ),
+          ],
+        ),
+      );
+      if (choice == null || !context.mounted) return;
+      if (choice == 'hand-over') {
+        heirs = await Navigator.of(context).push<Map<String, String>>(
+          MaterialPageRoute(
+            builder: (_) => HandOverRoomsScreen(backend: backend, rooms: owned),
+          ),
+        );
+        if (heirs == null) return;
+      }
+    }
+    try {
+      for (final e in (heirs ?? const <String, String>{}).entries) {
+        await backend.transferAndLeave(e.key, e.value);
+      }
       await backend.deleteAccount();
       store.rooms.changed();
       if (context.mounted) {

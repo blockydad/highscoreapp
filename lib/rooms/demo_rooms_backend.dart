@@ -208,6 +208,12 @@ class DemoRoomsBackend implements RoomsBackend {
     _notify();
   }
 
+  /// Tests only: become another player, to see what they see.
+  Future<void> signInAs(String uid) async {
+    _uid = uid;
+    _notify();
+  }
+
   /// Tests only: puts a pretend player in one of the rooms.
   void addSampleMember(String roomId, String uid, String name) {
     _room(roomId).members[uid] = RoomMember(uid: uid, name: name, role: 'member');
@@ -313,7 +319,12 @@ class DemoRoomsBackend implements RoomsBackend {
       for (final r in _rooms.values)
         if (_isMember(r)) r.id,
     ]) {
-      await leaveRoom(id);
+      // Rooms still owned are deleted for everyone, as on the server.
+      if (_rooms[id]!.ownerId == _uid) {
+        await deleteRoom(id);
+      } else {
+        await leaveRoom(id);
+      }
     }
     _name = null;
     await signOut();

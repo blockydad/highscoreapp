@@ -516,6 +516,7 @@ void main() {
         storage: StorageService(),
         screenscraper: ScreenscraperService(),
         entitlements: entitlements,
+        prefs: MemoryPrefs(),
         twinGalaxies: TwinGalaxiesService(
           repo: repo,
           client: TgClient(
@@ -575,6 +576,33 @@ void main() {
         expect(find.textContaining('Twin Galaxies logo'), findsNothing);
       },
     );
+
+    testWidgets('the track card folds away and stays folded', (tester) async {
+      final (store, gameId, _) = await setup(tester, linked: true);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameDetailScreen(store: store, gameId: gameId),
+        ),
+      );
+      await settle(tester);
+      expect(find.byKey(const ValueKey('tg-linked')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tg-collapse')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('tg-linked')), findsNothing);
+      expect(find.byKey(const ValueKey('tg-linked-collapsed')), findsOneWidget);
+      // Reopening the game keeps it folded.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameDetailScreen(store: store, gameId: gameId),
+        ),
+      );
+      await settle(tester);
+      expect(find.byKey(const ValueKey('tg-linked-collapsed')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tg-linked-collapsed')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('tg-linked')), findsOneWidget);
+    });
 
     testWidgets('share card carries the journal notice only when linked', (
       tester,

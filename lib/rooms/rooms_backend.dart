@@ -77,7 +77,8 @@ abstract class RoomsBackend {
   Future<void> registerForPush();
 
   /// Deletes the Game Rooms account: memberships, shared scores and the
-  /// sign-in. The local journal is untouched.
+  /// sign-in. Rooms the player still owns are deleted for all members, who
+  /// are notified. The local journal is untouched.
   Future<void> deleteAccount();
 }
 

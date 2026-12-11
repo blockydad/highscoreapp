@@ -91,13 +91,22 @@ class TgGameSection extends StatelessWidget {
     required this.system,
     required this.link,
     required this.onChanged,
+    this.collapsed = false,
+    this.onCollapsedChanged,
   });
+
+  /// Prefs key for whether a game's track card is folded away.
+  static String collapsedKey(int gameId) => 'tg_card_collapsed_$gameId';
 
   final AppStore store;
   final Game game;
   final RetroSystem? system;
   final TgLink? link;
   final VoidCallback onChanged;
+
+  /// Folded down to one line, so the score history gets the room.
+  final bool collapsed;
+  final ValueChanged<bool>? onCollapsedChanged;
 
   Future<void> _find(BuildContext context) async {
     if (!await requirePremium(context, store, PremiumFeature.twinGalaxies)) {
@@ -109,7 +118,12 @@ class TgGameSection extends StatelessWidget {
         builder: (_) => TgLinkScreen(store: store, game: game, system: system),
       ),
     );
-    if (linked == true) onChanged();
+    if (linked == true) {
+      // A newly linked track shows open; the player can fold it away.
+      await store.prefs.setString(collapsedKey(game.id), null);
+      onCollapsedChanged?.call(false);
+      onChanged();
+    }
   }
 
   Future<void> _rules(BuildContext context) async {
@@ -168,6 +182,31 @@ class TgGameSection extends StatelessWidget {
       );
     }
     final theme = Theme.of(context);
+    if (collapsed) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Card(
+          key: const ValueKey('tg-linked-collapsed'),
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            dense: true,
+            leading: const Icon(Icons.rule),
+            title: Text(
+              l.trackTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: const Text(
+              'Journal entries, not verified by Twin Galaxies',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: const Icon(Icons.expand_more),
+            onTap: () => onCollapsedChanged?.call(false),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Card(
@@ -197,6 +236,13 @@ class TgGameSection extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (onCollapsedChanged != null)
+                    IconButton(
+                      key: const ValueKey('tg-collapse'),
+                      tooltip: 'Collapse',
+                      icon: const Icon(Icons.expand_less),
+                      onPressed: () => onCollapsedChanged!(true),
+                    ),
                   PopupMenuButton<String>(
                     key: const ValueKey('tg-menu'),
                     onSelected: (v) {

@@ -11,10 +11,14 @@ class VerticalSystemCarousel extends StatefulWidget {
     super.key,
     required this.systems,
     required this.onOpen,
+    this.onLongPress,
   });
 
   final List<SystemSummary> systems;
   final ValueChanged<SystemSummary> onOpen;
+
+  /// Long press on a card (e.g. to change its logo).
+  final ValueChanged<SystemSummary>? onLongPress;
 
   /// Height of a wide card [width] wide (photo and title side by side).
   static double cardHeightFor(double width) =>
@@ -169,6 +173,9 @@ class _VerticalSystemCarouselState extends State<VerticalSystemCarousel> {
             },
             child: Center(
               child: GestureDetector(
+                onLongPress: widget.onLongPress == null
+                    ? null
+                    : () => widget.onLongPress!(widget.systems[i]),
                 onTap: () {
                   if (i == _page) {
                     widget.onOpen(widget.systems[i]);

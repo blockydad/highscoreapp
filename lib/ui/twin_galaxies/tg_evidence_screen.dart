@@ -18,6 +18,12 @@ Future<void> openEvidencePlanner(
   if (!await requirePremium(context, store, PremiumFeature.twinGalaxies)) {
     return;
   }
+  final seen = await store.prefs.getBool(evidenceIntroSeenKey);
+  if (!context.mounted) return;
+  if (!seen) {
+    await showEvidenceIntro(context);
+    await store.prefs.setBool(evidenceIntroSeenKey, true);
+  }
   if (!context.mounted) return;
   await Navigator.of(context).push<void>(
     MaterialPageRoute(
@@ -25,6 +31,35 @@ Future<void> openEvidencePlanner(
     ),
   );
 }
+
+const String evidenceIntroSeenKey = 'tg_evidence_intro_seen';
+
+/// The first-time explainer, for players who don't know Twin Galaxies.
+Future<void> showEvidenceIntro(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (ctx) => AlertDialog(
+    key: const ValueKey('tg-evidence-intro'),
+    title: const Text("What's the evidence planner?"),
+    content: const SingleChildScrollView(
+      child: Text(
+        'Twin Galaxies keeps official video game score records. To get '
+        'a score on their scoreboard, you send proof, usually a video '
+        'of the whole game, and their community checks it against the '
+        "track's rules.\n\n"
+        'This planner asks a few quick questions about your recording '
+        'and asks Twin Galaxies what might still be missing, so you can '
+        'fix it before you submit. It never submits anything, and it '
+        "can't approve a score.",
+      ),
+    ),
+    actions: [
+      FilledButton(
+        onPressed: () => Navigator.of(ctx).pop(),
+        child: const Text('Got it'),
+      ),
+    ],
+  ),
+);
 
 /// "Evidence planning guidance": fixed-choice questions about a recorded
 /// run, sent with the track's identifiers to Twin Galaxies' planner. Shows
@@ -340,6 +375,11 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
       appBar: AppBar(
         title: const Text('Evidence planning'),
         actions: [
+          IconButton(
+            tooltip: "What's this?",
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => showEvidenceIntro(context),
+          ),
           IconButton(
             key: const ValueKey('tg-evidence-reset'),
             tooltip: 'Reset answers',

@@ -36,6 +36,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   RetroSystem? _system;
   List<ScoreEntry> _scores = [];
   TgLink? _tgLink;
+  bool _tgCollapsed = false;
 
   @override
   void initState() {
@@ -56,9 +57,20 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     final system = await widget.store.repo.getSystem(game.systemId);
     final scores = await widget.store.repo.getScores(game.id);
     final tgLink = await widget.store.repo.getTgLink(game.id);
+    var tgCollapsed = false;
+    if (tgLink != null) {
+      try {
+        tgCollapsed = await widget.store.prefs.getBool(
+          TgGameSection.collapsedKey(game.id),
+        );
+      } catch (_) {
+        // No saved preference: show the card open.
+      }
+    }
     if (mounted) {
       setState(() {
         _tgLink = tgLink;
+        _tgCollapsed = tgCollapsed;
         _game = game;
         _system = system;
         _scores = scores;
@@ -209,6 +221,14 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             system: system,
             link: _tgLink,
             onChanged: _load,
+            collapsed: _tgCollapsed,
+            onCollapsedChanged: (v) {
+              setState(() => _tgCollapsed = v);
+              widget.store.prefs.setBool(
+                TgGameSection.collapsedKey(game.id),
+                v,
+              );
+            },
           ),
           const Divider(height: 1),
           Expanded(

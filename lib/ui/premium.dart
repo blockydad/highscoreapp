@@ -80,8 +80,8 @@ extension PremiumFeatureText on PremiumFeature {
           'Premium members can request a system the app doesn\'t have yet, '
               'and we\'ll look at adding it.',
         PremiumFeature.gameRooms =>
-          'Create and join rooms with friends, share chosen scores with '
-              'chosen people, and get pinged when someone beats you. '
+          'Create and join rooms with friends, share the scores you pick '
+              'with the whole room, and get pinged when someone beats you. '
               'Everyone in a room needs Premium.',
         PremiumFeature.twinGalaxies =>
           "Premium links a game to its Twin Galaxies track and shows the "
