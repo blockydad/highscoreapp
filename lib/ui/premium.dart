@@ -21,6 +21,7 @@ enum PremiumFeature {
   cloudBackup,
   requestSystem,
   gameRooms,
+  twinGalaxies,
 }
 
 extension PremiumFeatureText on PremiumFeature {
@@ -35,6 +36,7 @@ extension PremiumFeatureText on PremiumFeature {
         PremiumFeature.cloudBackup => Icons.cloud_sync,
         PremiumFeature.requestSystem => Icons.add_box,
         PremiumFeature.gameRooms => Icons.weekend_outlined,
+        PremiumFeature.twinGalaxies => Icons.rule,
       };
 
   String get title => switch (this) {
@@ -48,6 +50,7 @@ extension PremiumFeatureText on PremiumFeature {
         PremiumFeature.cloudBackup => 'Back up automatically',
         PremiumFeature.requestSystem => 'Missing a system?',
         PremiumFeature.gameRooms => 'Unlock Game Rooms',
+        PremiumFeature.twinGalaxies => 'Know the record rules',
       };
 
   String get body => switch (this) {
@@ -77,9 +80,12 @@ extension PremiumFeatureText on PremiumFeature {
           'Premium members can request a system the app doesn\'t have yet, '
               'and we\'ll look at adding it.',
         PremiumFeature.gameRooms =>
-          'Create and join rooms with friends, share chosen scores with '
-              'chosen people, and get pinged when someone beats you. '
+          'Create and join rooms with friends, share the scores you pick '
+              'with the whole room, and get pinged when someone beats you. '
               'Everyone in a room needs Premium.',
+        PremiumFeature.twinGalaxies =>
+          "Premium links a game to its Twin Galaxies track and shows the "
+              "track's current public rules.",
       };
 }
 
@@ -223,6 +229,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
     _Row(PremiumFeature.customLogo, 'Your own system logos'),
     _Row(PremiumFeature.cloudBackup, 'Automatic Google Drive backup',
         sub: 'Persist your data across devices'),
+    _Row(PremiumFeature.twinGalaxies, 'Twin Galaxies track rules'),
     _Row(PremiumFeature.requestSystem, 'Request a new system'),
   ];
 

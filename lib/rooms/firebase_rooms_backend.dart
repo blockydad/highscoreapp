@@ -70,17 +70,49 @@ class FirebaseRoomsBackend implements RoomsBackend {
       );
       await restore();
     } on GoogleSignInException catch (e) {
+      final why = e.description ?? '';
+      if (_needsBrowserFallback(e)) {
+        // Some phones' Google account service refuses the in-app sign-in
+        // ("[16] Account reauth failed") even when the app is set up
+        // correctly. Signing in through Google's web page in a browser tab
+        // doesn't go through that service, so try that instead.
+        await _signInWithBrowser(why);
+        return;
+      }
       if (e.code == GoogleSignInExceptionCode.canceled) {
         // Android also reports setup problems (an unregistered signing
         // certificate, for one) as "canceled", so show Google's own reason.
-        final why = e.description;
-        throw RoomsException(why == null || why.isEmpty
+        throw RoomsException(why.isEmpty
             ? 'Google sign-in was cancelled (Google gave no reason).'
             : 'Google sign-in was cancelled ($why).');
       }
-      throw RoomsException('Google sign-in failed: ${e.description ?? e.code.name}');
+      throw RoomsException('Google sign-in failed: ${why.isEmpty ? e.code.name : why}');
     } on FirebaseAuthException catch (e) {
       throw RoomsException(e.message ?? 'Sign-in failed (${e.code}).');
+    }
+  }
+
+  /// A real user cancel comes back with no reason; Google's account service
+  /// failing comes back as "canceled" or an unknown error with a reason.
+  static bool _needsBrowserFallback(GoogleSignInException e) {
+    final why = e.description ?? '';
+    if (why.isEmpty) return false;
+    return e.code == GoogleSignInExceptionCode.canceled ||
+        e.code == GoogleSignInExceptionCode.unknownError;
+  }
+
+  Future<void> _signInWithBrowser(String firstError) async {
+    try {
+      await _auth.signInWithProvider(
+        GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}),
+      );
+      await restore();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'web-context-canceled' || e.code == 'canceled') {
+        throw RoomsException('Google sign-in was cancelled.');
+      }
+      throw RoomsException(
+          'Google sign-in failed ($firstError; browser: ${e.message ?? e.code}).');
     }
   }
 

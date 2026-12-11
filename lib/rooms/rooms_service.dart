@@ -18,7 +18,7 @@ import 'rooms_backend.dart';
 ///   offline preview in Settings, which uses sample rooms kept in memory.
 class RoomsService extends ChangeNotifier {
   RoomsService({required this.prefs, RoomsBackend? backend})
-      : _firebase = backend;
+    : _firebase = backend;
 
   final Prefs prefs;
   RoomsBackend? _firebase;
@@ -30,12 +30,26 @@ class RoomsService extends ChangeNotifier {
   /// True when the real Firebase backend is set up in this build.
   bool get configured => _firebase != null;
 
-  /// True when the offline preview is on (only offered when not configured).
-  bool get preview => _preview && !configured;
+  /// True when the offline preview is on. In a build with Firebase it is
+  /// only offered after a long-press on Game Rooms in Settings, for testing
+  /// with sample rooms; while on, it stands in for the real rooms.
+  bool get preview => _preview;
+
+  bool _unlocked = false;
+
+  /// Whether Settings shows the preview switch.
+  bool get previewOffered => !configured || _preview || _unlocked;
+
+  /// Shows the preview switch in a build with Firebase (hidden gesture).
+  void unlockPreview() {
+    if (_unlocked) return;
+    _unlocked = true;
+    notifyListeners();
+  }
 
   /// The backend in use, or null when Game Rooms is hidden.
   RoomsBackend? get backend =>
-      _firebase ?? (preview ? (_demo ??= DemoRoomsBackend()) : null);
+      preview ? (_demo ??= DemoRoomsBackend()) : _firebase;
 
   bool get visible => backend != null;
 

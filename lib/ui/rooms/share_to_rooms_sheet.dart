@@ -11,9 +11,9 @@ import '../premium.dart';
 import 'rooms_screen.dart';
 import 'rooms_widgets.dart';
 
-/// Shares one score to chosen rooms, each to the whole room or chosen
-/// people. Only score fields and a public box-art file name are sent; the
-/// score's own photo never leaves the phone.
+/// Shares one score to chosen rooms; everyone in a room sees it. Only score
+/// fields and a public box-art file name are sent; the score's own photo
+/// never leaves the phone.
 Future<void> openShareToRooms(
   BuildContext context,
   AppStore store, {
@@ -92,10 +92,9 @@ class ShareToRoomsSheet extends StatefulWidget {
   State<ShareToRoomsSheet> createState() => _ShareToRoomsSheetState();
 }
 
+/// Scores always go to the whole room.
 class _Choice {
   bool on = false;
-  bool wholeRoom = true;
-  final Set<String> people = {};
 }
 
 class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
@@ -137,11 +136,7 @@ class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
     );
     try {
       for (final e in _choices.entries.where((e) => e.value.on)) {
-        await _backend.shareScore(
-          e.key,
-          request,
-          audience: e.value.wholeRoom ? null : e.value.people.toList(),
-        );
+        await _backend.shareScore(e.key, request);
       }
       if (mounted) {
         final n = _count;
@@ -163,9 +158,7 @@ class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
       if (r.difficulty != null) r.difficulty!,
       r.achievedOn,
     ].join(' · ');
-    final ready = _choices.values.any(
-      (c) => c.on && (c.wholeRoom || c.people.isNotEmpty),
-    );
+    final ready = _choices.values.any((c) => c.on);
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.75,
@@ -274,44 +267,6 @@ class _ShareToRoomsSheetState extends State<ShareToRoomsSheet> {
         value: c.on,
         onChanged: (v) => setState(() => c.on = v),
       ),
-      if (c.on)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: true, label: Text('Whole room')),
-                  ButtonSegment(value: false, label: Text('Choose people')),
-                ],
-                selected: {c.wholeRoom},
-                onSelectionChanged: (s) =>
-                    setState(() => c.wholeRoom = s.first),
-              ),
-              if (!c.wholeRoom)
-                StreamBuilder<List<RoomMember>>(
-                  stream: _backend.members(room.id),
-                  builder: (context, snap) => Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final m in snap.data ?? const <RoomMember>[])
-                        if (m.uid != _backend.uid)
-                          FilterChip(
-                            label: Text(m.name),
-                            selected: c.people.contains(m.uid),
-                            onSelected: (on) => setState(
-                              () => on
-                                  ? c.people.add(m.uid)
-                                  : c.people.remove(m.uid),
-                            ),
-                          ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
       const Divider(color: Color(0xFF26323A)),
     ];
   }

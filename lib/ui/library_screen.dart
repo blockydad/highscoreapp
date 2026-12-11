@@ -6,6 +6,7 @@ import '../services/home_widgets.dart';
 import '../services/media_paths.dart';
 import '../store.dart';
 import 'add_game_sheet.dart';
+import 'card_logo_sheet.dart';
 import 'logo.dart';
 import 'rooms/rooms_screen.dart';
 import 'settings_screen.dart';
@@ -103,6 +104,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     await _load();
   }
 
+  /// Long press a system card: change or remove its logo (Premium).
+  Future<void> _editLogo(SystemSummary s) async {
+    await editCardLogo(context, widget.store, s.system);
+    await _load();
+  }
+
   Future<void> _openSystem(SystemSummary s) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -189,11 +196,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 child: VerticalSystemCarousel(
                   systems: _systems,
                   onOpen: _openSystem,
+                  onLongPress: _editLogo,
                 ),
               ),
             )
           else if (_systems.isNotEmpty)
-            SystemCarousel(systems: _systems, onOpen: _openSystem),
+            SystemCarousel(
+              systems: _systems,
+              onOpen: _openSystem,
+              onLongPress: _editLogo,
+            ),
           if (_loaded)
             LayoutBuilder(
               builder: (context, constraints) {

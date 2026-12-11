@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models.dart';
 import '../services/media_paths.dart';
+import '../services/twin_galaxies/tg_models.dart';
 import '../store.dart';
 import 'logo.dart';
 import 'premium.dart';
@@ -23,6 +24,7 @@ Future<void> openShareCard(
   required RetroSystem? system,
   required ScoreEntry score,
   required bool isPersonalBest,
+  bool journalNotice = false,
 }) async {
   if (!await requirePremium(context, store, PremiumFeature.shareCard)) return;
   if (!context.mounted) return;
@@ -34,6 +36,7 @@ Future<void> openShareCard(
           system: system,
           score: score,
           isPersonalBest: isPersonalBest,
+          journalNotice: journalNotice,
         ),
       ),
     ),
@@ -69,7 +72,8 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
         ShareParams(
           files: [XFile(file.path, mimeType: 'image/png')],
           text: '${widget.card.game.name}: '
-              '${NumberFormat('#,##0').format(widget.card.score.score)}',
+              '${NumberFormat('#,##0').format(widget.card.score.score)}'
+              '${widget.card.journalNotice ? '\n$tgJournalNotice' : ''}',
         ),
       );
     } catch (e) {
@@ -128,12 +132,17 @@ class ShareCard extends StatelessWidget {
     required this.system,
     required this.score,
     required this.isPersonalBest,
+    this.journalNotice = false,
   });
 
   final Game game;
   final RetroSystem? system;
   final ScoreEntry score;
   final bool isPersonalBest;
+
+  /// The game is linked to a Twin Galaxies track: say plainly that this is
+  /// a personal journal entry, not a submitted or verified score.
+  final bool journalNotice;
 
   static const Size size = Size(360, 450);
 
@@ -217,6 +226,8 @@ class ShareCard extends StatelessWidget {
                                           height: 26,
                                           child: Image.file(
                                             logo,
+                                            // Rendered at 3x for the share image.
+                                            cacheHeight: 26 * 3,
                                             fit: BoxFit.contain,
                                             alignment: Alignment.centerLeft,
                                           ),
@@ -277,6 +288,20 @@ class ShareCard extends StatelessWidget {
                               ),
                             ),
                           const Spacer(),
+                          if (journalNotice)
+                            const Padding(
+                              key: ValueKey('share-journal-notice'),
+                              padding: EdgeInsets.fromLTRB(14, 0, 14, 6),
+                              child: Text(
+                                tgJournalNotice,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  height: 1.25,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ),
                           if (date != null)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 12),

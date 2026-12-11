@@ -13,6 +13,9 @@ import 'ui/widget_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Google Play's memory limits (P90 RSS and bitmap memory): keep decoded
+  // images to a modest budget, and let them go while the app is hidden.
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 48 << 20;
   await MediaPaths.init();
   final db = await openAppDatabase();
   final repo = AppRepository(db);
@@ -35,6 +38,9 @@ Future<void> main() async {
   HomeWidgets.publish(repo);
   AppLifecycleListener(
     onHide: () {
+      PaintingBinding.instance.imageCache
+        ..clear()
+        ..clearLiveImages();
       store.autoBackup();
       HomeWidgets.publish(repo);
     },

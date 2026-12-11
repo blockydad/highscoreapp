@@ -366,11 +366,28 @@ export const removeMember = onCall(async (req) => {
   return {};
 });
 
-/** Deletes everything Game Rooms holds for the caller, then their sign-in. */
+/**
+ * Deletes everything Game Rooms holds for the caller, then their sign-in.
+ * Rooms the caller still owns are deleted for everyone (the app first
+ * offers to hand them over), and their members are told who deleted them.
+ */
 export const deleteAccount = onCall(async (req) => {
   const uid = uidOf(req);
   const rooms = await db.collection("rooms").where("memberIds", "array-contains", uid).get();
-  for (const r of rooms.docs) await removeFromRoom(r.id, uid);
+  for (const r of rooms.docs) {
+    const others = (r.get("memberIds") as string[]).filter((m) => m !== uid);
+    if (r.get("ownerId") === uid && others.length > 0) {
+      const owner = (await r.ref.collection("members").doc(uid).get()).get("name") ?? "The owner";
+      const roomName: string = r.get("name");
+      await db.recursiveDelete(r.ref);
+      await db.doc(`invites/${r.get("code")}`).delete();
+      await pushTo(others, `${owner} deleted ${roomName}`,
+        `${owner} deleted their Game Rooms account, which deleted this room. ` +
+        "Your scores are still safe in your own Game Journal.");
+    } else {
+      await removeFromRoom(r.id, uid);
+    }
+  }
   await db.doc(`users/${uid}`).delete();
   await getAuth().deleteUser(uid);
   return {};

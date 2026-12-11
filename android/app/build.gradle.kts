@@ -56,6 +56,12 @@ android {
             if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
         }
         release {
+            // Google Play's DEX requirement (25% optimization coverage from
+            // Feb 15, 2027): R8 shrinks, optimizes and obfuscates release
+            // builds. Flutter turns this on by default; it is stated here so
+            // nobody switches it off by accident.
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("release")
             } else {

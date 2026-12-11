@@ -7,7 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import 'seed_data.dart';
 import 'services/media_paths.dart';
 
-const int schemaVersion = 5;
+const int schemaVersion = 7;
 
 Future<Database> openAppDatabase() async {
   final dir = await getApplicationDocumentsDirectory();
@@ -77,6 +77,45 @@ Future<void> createSchema(DatabaseExecutor db) async {
       created_at TEXT NOT NULL
     )
   ''');
+  await createTwinGalaxiesTables(db);
+  await createEvidenceAnswersTable(db);
+}
+
+/// The player's evidence-planner answers, one row per game. Kept on the
+/// phone only: never in backups or Google Drive.
+Future<void> createEvidenceAnswersTable(DatabaseExecutor db) => db.execute('''
+      CREATE TABLE IF NOT EXISTS tg_evidence_answers (
+        game_id INTEGER PRIMARY KEY,
+        variation_id INTEGER NOT NULL,
+        answers TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+
+/// Premium Twin Galaxies link: one track per game (IDs and slugs only), plus
+/// a short-lived local cache of TG responses (never backed up or shared).
+Future<void> createTwinGalaxiesTables(DatabaseExecutor db) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS tg_links (
+      game_id INTEGER PRIMARY KEY,
+      tg_game_id INTEGER NOT NULL,
+      tg_platform_id INTEGER NOT NULL,
+      tg_variation_id INTEGER NOT NULL,
+      game_slug TEXT NOT NULL,
+      platform_slug TEXT NOT NULL,
+      variation_slug TEXT NOT NULL,
+      track_title TEXT NOT NULL,
+      platform_name TEXT,
+      linked_at TEXT NOT NULL
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS tg_cache (
+      cache_key TEXT PRIMARY KEY,
+      body TEXT NOT NULL,
+      fetched_at INTEGER NOT NULL
+    )
+  ''');
 }
 
 Future<void> upgradeSchema(Database db, int oldVersion, int newVersion) async {
@@ -99,6 +138,12 @@ Future<void> upgradeSchema(Database db, int oldVersion, int newVersion) async {
     // Optional "Where" (hardware, FPGA, ...) and controller for each score.
     await db.execute('ALTER TABLE high_scores ADD COLUMN played_on TEXT');
     await db.execute('ALTER TABLE high_scores ADD COLUMN controller TEXT');
+  }
+  if (oldVersion < 6) {
+    await createTwinGalaxiesTables(db);
+  }
+  if (oldVersion < 7) {
+    await createEvidenceAnswersTable(db);
   }
 }
 

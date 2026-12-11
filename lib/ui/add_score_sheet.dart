@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../models.dart';
 import '../services/media_paths.dart';
 import '../store.dart';
+import 'widgets.dart';
 import 'premium.dart';
 
 class AddScoreSheet extends StatefulWidget {
@@ -219,6 +220,7 @@ class _AddScoreSheetState extends State<AddScoreSheet> {
                           shot,
                           width: 56,
                           height: 56,
+                          cacheWidth: decodePx(context, 56),
                           fit: BoxFit.cover,
                         ),
                       ),
