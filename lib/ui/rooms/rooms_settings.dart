@@ -24,20 +24,25 @@ class GameRoomsSettings extends StatelessWidget {
         final backend = rooms.backend;
         return Column(
           children: [
-            if (!rooms.configured)
+            if (rooms.previewOffered)
               SwitchListTile(
                 key: const Key('rooms-preview-switch'),
                 secondary: const CouchPlusIcon(),
                 title: const Text('Game Rooms preview'),
-                subtitle: const Text(
-                  'Try Game Rooms with sample rooms kept on this phone. '
-                  'Nothing is sent anywhere.',
+                subtitle: Text(
+                  rooms.configured
+                      ? 'Use sample rooms kept on this phone instead of your '
+                            'real Game Rooms, for testing. Nothing is sent '
+                            'anywhere. Turn off to go back to your real rooms.'
+                      : 'Try Game Rooms with sample rooms kept on this phone. '
+                            'Nothing is sent anywhere.',
                 ),
                 value: rooms.preview,
                 onChanged: rooms.setPreview,
               ),
             if (backend != null)
               ListTile(
+                key: const Key('rooms-entry'),
                 leading: const CouchPlusIcon(),
                 title: const Row(
                   children: [
@@ -53,6 +58,8 @@ class GameRoomsSettings extends StatelessWidget {
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => openGameRooms(context, store),
+                // Hidden: shows the sample-room preview switch for testing.
+                onLongPress: rooms.configured ? rooms.unlockPreview : null,
               ),
             if (backend != null && backend.uid != null)
               ListTile(
@@ -97,8 +104,14 @@ class GameRoomsSettings extends StatelessWidget {
             'on this phone.',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Delete'),
+            ),
           ],
         ),
       );
@@ -160,8 +173,9 @@ class GameRoomsSettings extends StatelessWidget {
       }
     } on RoomsException catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
   }

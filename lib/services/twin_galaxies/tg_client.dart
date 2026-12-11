@@ -18,6 +18,11 @@ class TgException implements Exception {
 class TgToolError extends TgException {
   const TgToolError(super.message, {required this.detail});
   final String detail;
+
+  /// TG's error code, such as "inconsistent_evidence_inputs", when the
+  /// detail carries one.
+  String? get code =>
+      RegExp(r'"code"\s*:\s*"([A-Za-z0-9_]+)"').firstMatch(detail)?.group(1);
 }
 
 /// Twin Galaxies asked us to slow down (or our own limit would be passed).

@@ -49,7 +49,9 @@ Future<void> showEvidenceIntro(BuildContext context) => showDialog<void>(
         'This planner asks a few quick questions about your recording '
         'and asks Twin Galaxies what might still be missing, so you can '
         'fix it before you submit. It never submits anything, and it '
-        "can't approve a score.",
+        "can't approve a score.\n\n"
+        'Actual video submissions must be made directly via the Twin '
+        'Galaxies website.',
       ),
     ),
     actions: [
@@ -196,9 +198,15 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
     }
   }
 
-  /// Which question is showing; [_count] is the review step.
+  /// Which question is showing; [_count] is the review step. Questions
+  /// that don't fit earlier answers (video-only ones when the run isn't a
+  /// video) are left out.
   int _step = 0;
-  static int get _count => evidenceQuestions.length;
+  List<EvidenceQuestion> get _visible => [
+    for (final q in evidenceQuestions)
+      if (evidenceQuestionApplies(q.key, _answers)) q,
+  ];
+  int get _count => _visible.length;
 
   void _go(int step) => setState(() => _step = step.clamp(0, _count));
 
@@ -222,6 +230,25 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
       ],
     ),
   );
+
+  /// A readable error: never TG's raw JSON.
+  static String _errorText(Object e) {
+    if (e is TgToolError) {
+      final code = e.code;
+      if (code != null) {
+        return "Twin Galaxies couldn't plan this: ${tgPlainCode(code)}. "
+            'Try changing an answer and ask again.';
+      }
+      final short = e.message.replaceFirst('Twin Galaxies: ', '');
+      if (short.trimLeft().startsWith('{')) {
+        return "Twin Galaxies couldn't plan this. Try changing an answer "
+            'and ask again.';
+      }
+      return e.message;
+    }
+    if (e is TgException) return e.message;
+    return 'Something went wrong.';
+  }
 
   String _answerLabel(EvidenceQuestion q) {
     final v = _answers[q.key];
@@ -309,12 +336,18 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text(evidenceQuestions[i].prompt),
-            subtitle: Text(_answerLabel(evidenceQuestions[i])),
+            title: Text(_visible[i].prompt),
+            subtitle: Text(_answerLabel(_visible[i])),
             trailing: const Icon(Icons.edit_outlined, size: 18),
             onTap: () => _go(i),
           ),
         const SizedBox(height: 8),
+        if (evidenceConflicts(_answers).isNotEmpty)
+          _ConflictCard(
+            key: const ValueKey('tg-evidence-conflicts'),
+            title: "Some answers may not fit together",
+            lines: evidenceConflicts(_answers),
+          ),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
@@ -330,13 +363,24 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
             padding: EdgeInsets.all(16),
             child: Center(child: CircularProgressIndicator()),
           ),
-        if (_error != null)
+        if (_error is TgToolError &&
+            (_error as TgToolError).code == 'inconsistent_evidence_inputs')
+          _ConflictCard(
+            key: const ValueKey('tg-evidence-inconsistent'),
+            title: "Twin Galaxies says some answers don't fit together",
+            lines: [
+              ...evidenceConflicts(_answers),
+              'Two or more answers above contradict each other. Tap an '
+                  'answer to change it, or set the ones you are unsure '
+                  'about to "Not sure" or Skip, then try again.',
+            ],
+          )
+        else if (_error != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              _error is TgException
-                  ? (_error as TgException).message
-                  : 'Something went wrong.',
+              _errorText(_error!),
+              key: const ValueKey('tg-evidence-error'),
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ),
@@ -426,9 +470,61 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
                 ),
               ),
             if (_step < _count)
-              _question(context, evidenceQuestions[_step])
+              _question(context, _visible[_step])
             else
               _review(context),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A soft warning about answers that clash. It never blocks asking.
+class _ConflictCard extends StatelessWidget {
+  const _ConflictCard({super.key, required this.title, required this.lines});
+  final String title;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      color: theme.colorScheme.errorContainer,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.rule,
+                  size: 18,
+                  color: theme.colorScheme.onErrorContainer,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            for (final l in lines)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  l,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -457,7 +553,7 @@ class _TgResultView {
   static String _scalar(Object? v) => switch (v) {
     null => '',
     bool b => b ? 'Yes' : 'No',
-    String s => TgSanitize.toPlainText(s),
+    String s => tgPlainText(TgSanitize.toPlainText(s)),
     _ => '$v',
   };
 
@@ -591,7 +687,7 @@ class TgGuidanceView extends StatelessWidget {
   }
 
   static String _text(Object? v) =>
-      v is String ? TgSanitize.toPlainText(v) : '';
+      v is String ? tgPlainText(TgSanitize.toPlainText(v)) : '';
 
   /// Lists of sentences (open questions, alternatives, limitations...).
   static List<String> _strings(Object? v) => v is List
@@ -663,7 +759,10 @@ class TgGuidanceView extends StatelessWidget {
         ],
         for (final e in lists.entries) ...[
           const SizedBox(height: 10),
-          Text(humanize(e.key), style: theme.textTheme.titleSmall),
+          Text(
+            tgListTitles[e.key] ?? humanize(e.key),
+            style: theme.textTheme.titleSmall,
+          ),
           for (final line in e.value)
             Padding(
               padding: const EdgeInsets.only(left: 4, top: 2),

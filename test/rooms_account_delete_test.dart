@@ -88,4 +88,22 @@ void main() {
     await b.signInAs('dana');
     expect(await b.rooms().first, isEmpty);
   });
+
+  test(
+    'hidden preview: a long-press unlocks sample rooms in a real build',
+    () async {
+      final real = DemoRoomsBackend(seeded: false);
+      final rooms = RoomsService(prefs: MemoryPrefs(), backend: real);
+      expect(rooms.configured, isTrue);
+      expect(rooms.previewOffered, isFalse);
+      expect(rooms.backend, same(real));
+      rooms.unlockPreview();
+      expect(rooms.previewOffered, isTrue);
+      await rooms.setPreview(true);
+      expect(rooms.backend, isNot(same(real)));
+      expect(rooms.backend, isA<DemoRoomsBackend>());
+      await rooms.setPreview(false);
+      expect(rooms.backend, same(real));
+    },
+  );
 }

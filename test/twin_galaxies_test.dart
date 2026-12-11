@@ -655,6 +655,7 @@ void main() {
         'publicRulesRevision': 'a' * 64,
         'catalogSite': 'main',
         'target': 'main',
+        'entries': 'open',
         'settings': 'match',
         'play': 'continuous',
       });
@@ -665,7 +666,45 @@ void main() {
     test('a bad revision is never sent, skipped answers stay out', () {
       final raw = {...track(1, 'a'), 'publicRulesRevision': 'not-hex'};
       final args = evidenceRequest(TgTrack.fromJson(raw)!, {});
-      expect(args, {'variationId': 1, 'rulesTrackId': 1, 'target': 'main'});
+      expect(args, {
+        'variationId': 1,
+        'rulesTrackId': 1,
+        'target': 'main',
+        'entries': 'open',
+      });
+    });
+
+    test('video-only answers are dropped when the run is not a video', () {
+      final args = evidenceRequest(t, {
+        'evidenceMethod': 'alternative_unconfirmed',
+        'play': 'unknown',
+        'prior': 'outcome_unknown',
+        'trackProof': 'unknown',
+      });
+      expect(args.keys, isNot(contains('play')));
+      expect(args.keys, isNot(contains('prior')));
+      expect(args['trackProof'], 'unknown');
+      expect(evidenceRequest(t, {'prior': 'pending'})['prior'], 'pending');
+    });
+
+    test('codes read as plain words', () {
+      expect(
+        tgPlainText('applicable_rule_edition'),
+        'Which rules applied on the day you played',
+      );
+      expect(tgPlainText('gap_in_play'), isNot(contains('_')));
+      expect(tgPlainText('Check setup_timestamp first.'), isNot(contains('_')));
+      expect(tgListTitles['missing'], 'Still missing');
+      const e = TgToolError(
+        'x',
+        detail: '{"code":"inconsistent_evidence_inputs"}',
+      );
+      expect(e.code, 'inconsistent_evidence_inputs');
+      expect(
+        evidenceConflicts({'rules': 'incomplete', 'settings': 'match'}),
+        hasLength(1),
+      );
+      expect(evidenceConflicts({}), isEmpty);
     });
 
     test('canonicalUrl from TG wins over the built link, only on TG', () {
@@ -730,6 +769,7 @@ void main() {
               'variationId': 2763,
               'basis': 'caller_reported_only',
               'openQuestions': ['Show the difficulty switch at the start.'],
+              'missing': ['applicable_rule_edition', 'track_specific_evidence'],
               'ruleBasis': {
                 'variationId': 2763,
                 'observationChecksum': 'b' * 64,
@@ -801,9 +841,9 @@ void main() {
 
       await settle();
       expect(find.byKey(const ValueKey('tg-answers-stored')), findsOneWidget);
-      // One question at a time: skip to "play" (the 6th), answer it, and
+      // One question at a time: skip to "play" (the 5th), answer it, and
       // skip the rest to the review.
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 4; i++) {
         await tester.tap(find.byKey(const ValueKey('tg-q-next')));
         await settle();
       }
@@ -839,6 +879,12 @@ void main() {
         reason: 'checksum is under Details',
       );
       expect(find.textContaining('reconcile_existing'), findsNothing);
+      expect(find.text('Still missing'), findsOneWidget);
+      expect(
+        find.text('• Which rules applied on the day you played'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('applicable_rule'), findsNothing);
       await tester.scrollUntilVisible(find.text(tgEvidenceDisclaimer), 300);
       expect(find.text(tgEvidenceDisclaimer), findsOneWidget);
       expect(find.text(tgConfirmRules), findsNothing);
