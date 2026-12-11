@@ -35,9 +35,12 @@ class AppTheme {
         s?.copyWith(fontFamily: displayFont, letterSpacing: 0.4);
     final tt = t.textTheme;
     return t.copyWith(
-      // Keep app bars one flat colour: Material 3 otherwise tints them grey
+      // Keep app bars one flat colour: Material 3 otherwise turns them grey
       // whenever content scrolls underneath.
       appBarTheme: t.appBarTheme.copyWith(
+        // Material 3 also swaps the bar to a lighter "surfaceContainer"
+        // colour when scrolled under, unless a background colour is set.
+        backgroundColor: t.colorScheme.surface,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
