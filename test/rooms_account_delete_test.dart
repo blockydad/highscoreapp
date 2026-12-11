@@ -12,14 +12,33 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:highscoreapp/repository.dart';
 
+/// Records the order of calls, to check rooms are deleted one by one
+/// before the account (an older server's account delete would hand them
+/// over instead).
+class CallLog extends DemoRoomsBackend {
+  CallLog() : super(seeded: false);
+  final calls = <String>[];
+  @override
+  Future<void> deleteRoom(String roomId) {
+    calls.add('deleteRoom');
+    return super.deleteRoom(roomId);
+  }
+
+  @override
+  Future<void> deleteAccount() {
+    calls.add('deleteAccount');
+    return super.deleteAccount();
+  }
+}
+
 class NoRepo implements AppRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
-  Future<(DemoRoomsBackend, String, String)> setUpRooms() async {
-    final b = DemoRoomsBackend(seeded: false);
+  Future<(CallLog, String, String)> setUpRooms() async {
+    final b = CallLog();
     await b.signIn();
     await b.setPlayerName('JOSH');
     final a = await b.createRoom(name: 'Arcade Night', color: 0xFF7FE3FF);
@@ -85,6 +104,7 @@ void main() {
     await tester.tap(find.byKey(const Key('delete-with-rooms')));
     await tester.pumpAndSettle();
     expect(b.uid, isNull);
+    expect(b.calls, ['deleteRoom', 'deleteRoom', 'deleteAccount']);
     await b.signInAs('dana');
     expect(await b.rooms().first, isEmpty);
   });

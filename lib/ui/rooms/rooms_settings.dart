@@ -161,8 +161,16 @@ class GameRoomsSettings extends StatelessWidget {
       }
     }
     try {
-      for (final e in (heirs ?? const <String, String>{}).entries) {
-        await backend.transferAndLeave(e.key, e.value);
+      if (heirs != null) {
+        for (final e in heirs.entries) {
+          await backend.transferAndLeave(e.key, e.value);
+        }
+      } else {
+        // Delete owned rooms one by one first, so they are never quietly
+        // handed to someone else, whatever server version is running.
+        for (final r in owned) {
+          await backend.deleteRoom(r.id);
+        }
       }
       await backend.deleteAccount();
       store.rooms.changed();
