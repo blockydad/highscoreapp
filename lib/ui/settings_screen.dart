@@ -14,6 +14,7 @@ import 'journal_icon.dart';
 import 'premium.dart';
 import 'rooms/rooms_settings.dart';
 import 'request_system_sheet.dart';
+import 'twin_galaxies/tg_evidence_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.store});
@@ -379,6 +380,7 @@ class SettingsScreen extends StatelessWidget {
     );
     if (ok != true) return;
     final n = await store.repo.clearAllEvidenceAnswers();
+    await resetEvidenceIntros(store);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

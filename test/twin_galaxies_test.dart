@@ -889,5 +889,49 @@ void main() {
       expect(find.text(tgEvidenceDisclaimer), findsOneWidget);
       expect(find.text(tgConfirmRules), findsNothing);
     });
+
+    test(
+      'the explainer is due again for each new link and after delete-all',
+      () async {
+        final prefs = MemoryPrefs();
+        final store = AppStore(
+          repo: _NoRepo(),
+          storage: StorageService(),
+          screenscraper: ScreenscraperService(),
+          entitlements: EntitlementService(backend: BetaTestStore(prefs)),
+          prefs: prefs,
+        );
+        TgLink linkAt(String at) => TgLink(
+          gameId: 7,
+          tgGameId: 1,
+          tgPlatformId: 5,
+          tgVariationId: 3832,
+          gameSlug: 'g',
+          platformSlug: 'p',
+          variationSlug: 'v',
+          trackTitle: 't',
+          platformName: 'n',
+          linkedAt: at,
+        );
+        final first = await evidenceIntroStamp(store, linkAt('2026-12-11T01'));
+        await prefs.setString(evidenceIntroKey(7), first);
+        expect(await evidenceIntroStamp(store, linkAt('2026-12-11T01')), first);
+        // Unlinked and linked again: a new link, so it shows again.
+        expect(
+          await evidenceIntroStamp(store, linkAt('2026-12-11T02')),
+          isNot(first),
+        );
+        await resetEvidenceIntros(store);
+        expect(
+          await evidenceIntroStamp(store, linkAt('2026-12-11T01')),
+          isNot(first),
+        );
+      },
+    );
   });
+}
+
+class _NoRepo implements AppRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

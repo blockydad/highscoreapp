@@ -18,11 +18,15 @@ Future<void> openEvidencePlanner(
   if (!await requirePremium(context, store, PremiumFeature.twinGalaxies)) {
     return;
   }
-  final seen = await store.prefs.getBool(evidenceIntroSeenKey);
+  // The explainer shows the first time the planner opens for each new
+  // link (relinking the same track counts as new), and again after all
+  // planner answers are deleted in Settings or this game's are reset.
+  final stamp = await evidenceIntroStamp(store, link);
+  final seen = await store.prefs.getString(evidenceIntroKey(link.gameId));
   if (!context.mounted) return;
-  if (!seen) {
+  if (seen != stamp) {
     await showEvidenceIntro(context);
-    await store.prefs.setBool(evidenceIntroSeenKey, true);
+    await store.prefs.setString(evidenceIntroKey(link.gameId), stamp);
   }
   if (!context.mounted) return;
   await Navigator.of(context).push<void>(
@@ -32,7 +36,23 @@ Future<void> openEvidencePlanner(
   );
 }
 
-const String evidenceIntroSeenKey = 'tg_evidence_intro_seen';
+String evidenceIntroKey(int gameId) => 'tg_evidence_intro_$gameId';
+
+/// Bumped when all planner answers are deleted, so every game shows the
+/// explainer again.
+const String evidenceIntroEpochKey = 'tg_evidence_intro_epoch';
+
+Future<String> evidenceIntroStamp(AppStore store, TgLink link) async {
+  final epoch = await store.prefs.getString(evidenceIntroEpochKey) ?? '';
+  return '${link.tgVariationId}@${link.linkedAt}#$epoch';
+}
+
+/// Shows the explainer again everywhere (after "Delete evidence planner
+/// answers").
+Future<void> resetEvidenceIntros(AppStore store) => store.prefs.setString(
+  evidenceIntroEpochKey,
+  DateTime.now().microsecondsSinceEpoch.toString(),
+);
 
 /// The first-time explainer, for players who don't know Twin Galaxies.
 Future<void> showEvidenceIntro(BuildContext context) => showDialog<void>(
@@ -171,6 +191,10 @@ class _TgEvidenceScreenState extends State<TgEvidenceScreen> {
     );
     if (ok != true) return;
     await widget.store.repo.clearEvidenceAnswers(widget.link.gameId);
+    await widget.store.prefs.setString(
+      evidenceIntroKey(widget.link.gameId),
+      null,
+    );
     if (mounted) {
       setState(() {
         _answers = {};
