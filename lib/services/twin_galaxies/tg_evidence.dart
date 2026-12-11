@@ -34,11 +34,6 @@ const List<EvidenceQuestion> evidenceQuestions = [
         'rules, plus its general rules for every submission. This asks '
         'whether you have read all of them, not just the first section.',
   ),
-  EvidenceQuestion('entries', 'Is this track open for new scores?', [
-    ('open', 'Open'),
-    ('closed', 'Closed'),
-    ('unknown', 'Not sure'),
-  ]),
   EvidenceQuestion(
     'settings',
     'Do your game and settings match the rules?',
@@ -60,6 +55,12 @@ const List<EvidenceQuestion> evidenceQuestions = [
       ('current_only', 'I only know the current rules'),
       ('unknown', 'Not sure'),
     ],
+    help:
+        'Rules sometimes change. Twin Galaxies judges a run by the rules in '
+        'force on the day it was played. Pick "Yes" if you can show which '
+        'rules applied then, such as a run played under today\'s rules or a '
+        'saved, dated copy. Pick "current rules" if your run is older and '
+        "you've only seen today's version.",
   ),
   EvidenceQuestion(
     'evidenceMethod',
@@ -86,6 +87,11 @@ const List<EvidenceQuestion> evidenceQuestions = [
       ('missing', 'Something is missing'),
       ('unknown', 'Not sure'),
     ],
+    help:
+        'Some tracks ask for proof beyond the final score, like showing '
+        'the difficulty switch, the settings screen at the start, or the '
+        "time left at the end. Check this track's rules and make sure your "
+        'recording shows each one.',
   ),
   EvidenceQuestion('prior', 'Was this footage used in an earlier attempt?', [
     ('no_known_attempt', 'No'),
@@ -115,8 +121,13 @@ Map<String, Object?> evidenceRequest(
     // Players plan for TG's real scoreboard; Dev1 is TG's own test site.
     // Saying so up front stops TG asking "MAIN or Dev1?" every time.
     'target': 'main',
+    // Whether the track takes new scores is Twin Galaxies' own listing, so
+    // it is filled in from the track rather than asked.
+    if (track.acceptsNewScores != null)
+      'entries': track.acceptsNewScores! ? 'open' : 'closed',
   };
   for (final q in evidenceQuestions) {
+    if (args.containsKey(q.key)) continue;
     final v = answers[q.key];
     if (v != null && q.options.any((o) => o.$1 == v)) args[q.key] = v;
   }
@@ -152,4 +163,63 @@ class EvidenceAnswers {
   final int variationId;
   final Map<String, String> answers;
   final String updatedAt;
+}
+
+/// Short names for the planner's field names, used when TG's reply or
+/// error mentions one.
+const Map<String, String> _fieldNames = {
+  'rules': 'rules read',
+  'entries': 'track open for scores',
+  'settings': 'game and settings',
+  'edition': 'rules for the day you played',
+  'evidenceMethod': 'how the run is documented',
+  'play': 'play without gaps',
+  'trackProof': "the track's own requirements",
+  'prior': 'earlier attempt',
+  'priorTrackId': 'earlier attempt track',
+  'priorSite': 'earlier attempt site',
+  'target': 'scoreboard',
+  'catalogSite': 'scoreboard',
+  'variationId': 'track',
+  'rulesTrackId': 'track',
+  'publicRulesRevision': 'rules version',
+  'playedOn': 'date played',
+  'setupAt': 'setup time in the video',
+  'resultAt': 'result time in the video',
+  'duration': 'video length',
+};
+
+final RegExp _codeToken = RegExp(r'\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b');
+
+/// A code like "alternative_unconfirmed" or "trackProof" as plain words:
+/// the app's own answer label when it is one, else the words spelled out.
+String tgPlainCode(String code) {
+  final field = _fieldNames[code];
+  if (field != null) return field;
+  for (final q in evidenceQuestions) {
+    for (final (value, label) in q.options) {
+      if (value == code) return label.toLowerCase();
+    }
+  }
+  if (code == 'main') return 'main scoreboard';
+  if (code == 'dev1') return 'Twin Galaxies test site';
+  return code
+      .replaceAll('_', ' ')
+      .replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+      .toLowerCase();
+}
+
+/// True for a bare code (snake_case or a known field name), not a sentence.
+bool tgLooksLikeCode(String s) =>
+    _fieldNames.containsKey(s) || RegExp(r'^[a-z][a-z0-9]*(_[a-z0-9]+)+$').hasMatch(s);
+
+/// Replaces codes inside TG's text with plain words, leaving the rest as
+/// written.
+String tgPlainText(String text) {
+  var out = text.replaceAllMapped(_codeToken, (m) => tgPlainCode(m[0]!));
+  for (final e in _fieldNames.entries) {
+    if (!e.key.contains(RegExp('[A-Z]'))) continue;
+    out = out.replaceAll(RegExp('\\b${e.key}\\b'), e.value);
+  }
+  return out;
 }

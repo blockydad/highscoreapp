@@ -13,6 +13,13 @@ class TgException implements Exception {
   String toString() => message;
 }
 
+/// A tool answered with an error about the request itself (for example
+/// answers that contradict each other). [detail] is TG's full text.
+class TgToolError extends TgException {
+  const TgToolError(super.message, {required this.detail});
+  final String detail;
+}
+
 /// Twin Galaxies asked us to slow down (or our own limit would be passed).
 /// Nothing is retried automatically before [retryAfter] has passed.
 class TgRateLimited extends TgException {
@@ -95,10 +102,11 @@ class TgClient {
     final r = result.cast<String, Object?>();
     if (r['isError'] == true) {
       final text = _firstText(r);
-      throw TgException(
+      throw TgToolError(
         text == null || text.isEmpty
             ? 'Twin Galaxies could not answer that request.'
             : 'Twin Galaxies: ${_short(text)}',
+        detail: text ?? '',
       );
     }
     final structured = r['structuredContent'];
