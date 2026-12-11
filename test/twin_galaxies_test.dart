@@ -876,7 +876,7 @@ void main() {
       expect(
         find.textContaining('b' * 20),
         findsNothing,
-        reason: 'checksum is under Details',
+        reason: 'technical fields are not shown',
       );
       expect(find.textContaining('reconcile_existing'), findsNothing);
       expect(find.text('Still missing'), findsOneWidget);

@@ -556,127 +556,15 @@ class _ConflictCard extends StatelessWidget {
   }
 }
 
-/// Shows whatever structure the planner returns, as plain sanitized text:
-/// keys become headings, lists become bullets. Nothing is judged or added.
-class _TgResultView {
-  static const _skip = {'observedAt', 'source'};
-  static const int _maxDepth = 5;
-
-  static String _label(String key) {
-    final spaced = key
-        .replaceAll('_', ' ')
-        .replaceAllMapped(
-          RegExp(r'([a-z0-9])([A-Z])'),
-          (m) => '${m[1]} ${m[2]}',
-        )
-        .toLowerCase()
-        .trim();
-    return spaced.isEmpty ? key : spaced[0].toUpperCase() + spaced.substring(1);
-  }
-
-  static String _scalar(Object? v) => switch (v) {
-    null => '',
-    bool b => b ? 'Yes' : 'No',
-    String s => tgPlainText(TgSanitize.toPlainText(s)),
-    _ => '$v',
-  };
-
-  static List<Widget> build(
-    BuildContext context,
-    Object? value, [
-    int depth = 0,
-  ]) {
-    final theme = Theme.of(context);
-    if (depth > _maxDepth) return const [];
-    if (value is Map) {
-      // Unwrap TG's usual {data: {...}} envelope.
-      if (depth == 0 && value['data'] is Map) {
-        return [
-          ...build(context, value['data'], depth),
-          for (final e in value.entries)
-            if (e.key != 'data' && !_skip.contains(e.key))
-              ..._entry(context, '${e.key}', e.value, depth),
-        ];
-      }
-      return [
-        for (final e in value.entries)
-          if (!_skip.contains(e.key))
-            ..._entry(context, '${e.key}', e.value, depth),
-      ];
-    }
-    if (value is List) {
-      return [
-        for (final item in value)
-          if (item is Map || item is List)
-            Padding(
-              padding: const EdgeInsets.only(left: 8, bottom: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: build(context, item, depth + 1),
-              ),
-            )
-          else if (_scalar(item).isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 4),
-              child: Text(
-                '• ${_scalar(item)}',
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
-      ];
-    }
-    final s = _scalar(value);
-    return s.isEmpty ? const [] : [Text(s, style: theme.textTheme.bodyMedium)];
-  }
-
-  static List<Widget> _entry(
-    BuildContext context,
-    String key,
-    Object? value,
-    int depth,
-  ) {
-    final theme = Theme.of(context);
-    if (value == null || (value is List && value.isEmpty)) return const [];
-    if (value is Map || value is List) {
-      return [
-        Padding(
-          padding: const EdgeInsets.only(top: 6, bottom: 2),
-          child: Text(_label(key), style: theme.textTheme.titleSmall),
-        ),
-        ...build(context, value, depth + 1),
-      ];
-    }
-    final s = _scalar(value);
-    if (s.isEmpty) return const [];
-    return [
-      Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: '${_label(key)}: ',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              TextSpan(text: s),
-            ],
-          ),
-          style: theme.textTheme.bodyMedium,
-        ),
-      ),
-    ];
-  }
-}
-
 /// TG's planner reply in plain language. TG's own guidance sentences are
 /// shown as written (sanitized); only the field names and codes around them
 /// are turned into friendly labels. Technical fields (IDs, checksums,
-/// read/write flags) stay available under a collapsed "Details".
+/// read/write flags) aren't shown.
 class TgGuidanceView extends StatelessWidget {
   const TgGuidanceView({super.key, required this.result});
   final Map<String, Object?> result;
 
-  /// Fields shown up top; everything else goes under Details.
+  /// Fields shown up top; other text lists follow, the rest is not shown.
   static const _shown = {'outcome', 'next', 'siteQuestion', 'prior'};
 
   static const Map<String, String> outcomeTitles = {
@@ -738,13 +626,6 @@ class TgGuidanceView extends StatelessWidget {
         if (!_shown.contains(e.key) && _strings(e.value).isNotEmpty)
           e.key: _strings(e.value),
     };
-    final details = <String, Object?>{
-      for (final e in data.entries)
-        if (!_shown.contains(e.key) && !lists.containsKey(e.key))
-          e.key: e.value,
-      for (final e in result.entries)
-        if (e.key != 'data') e.key: e.value,
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -793,18 +674,6 @@ class TgGuidanceView extends StatelessWidget {
               child: Text('• $line', style: theme.textTheme.bodyMedium),
             ),
         ],
-        if (details.isNotEmpty)
-          Theme(
-            data: theme.copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-              key: const ValueKey('tg-guidance-details'),
-              tilePadding: EdgeInsets.zero,
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              title: Text('Details', style: theme.textTheme.labelLarge),
-              children: _TgResultView.build(context, details),
-            ),
-          ),
       ],
     );
   }
